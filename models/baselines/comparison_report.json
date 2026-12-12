@@ -1,0 +1,194 @@
+{
+  "label_mapping": {
+    "CG": 0,
+    "OR": 1
+  },
+  "train_rows": 28282,
+  "validation_rows": 6061,
+  "test_rows": 6062,
+  "random_seed": 42,
+  "models": {
+    "tfidf_logistic_regression": {
+      "accuracy": 0.9302210491586935,
+      "balanced_accuracy": 0.9302102426298502,
+      "precision_macro": 0.9306882821387941,
+      "recall_macro": 0.9302102426298502,
+      "f1_macro": 0.9302008983528565,
+      "brier_score_cg": 0.06162140792013306,
+      "expected_calibration_error_cg_10_bins": 0.08993061463039692,
+      "confusion_matrix_labels_cg_or": [
+        [
+          2768,
+          261
+        ],
+        [
+          162,
+          2871
+        ]
+      ],
+      "classification_report": {
+        "CG": {
+          "precision": 0.9447098976109215,
+          "recall": 0.9138329481677121,
+          "f1-score": 0.9290149353918443,
+          "support": 3029.0
+        },
+        "OR": {
+          "precision": 0.9166666666666666,
+          "recall": 0.9465875370919882,
+          "f1-score": 0.9313868613138686,
+          "support": 3033.0
+        },
+        "accuracy": 0.9302210491586935,
+        "macro avg": {
+          "precision": 0.9306882821387941,
+          "recall": 0.9302102426298502,
+          "f1-score": 0.9302008983528565,
+          "support": 6062.0
+        },
+        "weighted avg": {
+          "precision": 0.9306790300005743,
+          "recall": 0.9302210491586935,
+          "f1-score": 0.930201680908423,
+          "support": 6062.0
+        }
+      },
+      "test_inference_seconds": 0.002976100004161708,
+      "fit_seconds": 0.704042000012123,
+      "thresholds": {
+        "low_threshold": 0.43859332211386204,
+        "high_threshold": 0.561406677886138,
+        "method": "Split-conformal prediction-set uncertainty; Suspicious represents an empty or multi-class prediction set",
+        "nominal_miscoverage": 0.1,
+        "nonconformity_quantile": 0.43859332211386204,
+        "calibration_rows": 5454,
+        "empirical_calibration_coverage": 0.9002566923359002
+      },
+      "features": "train-fitted word/bigram TF-IDF"
+    },
+    "tfidf_linear_svm_calibrated": {
+      "accuracy": 0.9452325965028043,
+      "balanced_accuracy": 0.9452414983546782,
+      "precision_macro": 0.9455516934095858,
+      "recall_macro": 0.9452414983546782,
+      "f1_macro": 0.9452235276698775,
+      "brier_score_cg": 0.042056375807639296,
+      "expected_calibration_error_cg_10_bins": 0.02839485425206089,
+      "confusion_matrix_labels_cg_or": [
+        [
+          2904,
+          125
+        ],
+        [
+          207,
+          2826
+        ]
+      ],
+      "classification_report": {
+        "CG": {
+          "precision": 0.9334619093539055,
+          "recall": 0.9587322548695939,
+          "f1-score": 0.9459283387622149,
+          "support": 3029.0
+        },
+        "OR": {
+          "precision": 0.9576414774652661,
+          "recall": 0.9317507418397626,
+          "f1-score": 0.94451871657754,
+          "support": 3033.0
+        },
+        "accuracy": 0.9452325965028043,
+        "macro avg": {
+          "precision": 0.9455516934095858,
+          "recall": 0.9452414983546782,
+          "f1-score": 0.9452235276698775,
+          "support": 6062.0
+        },
+        "weighted avg": {
+          "precision": 0.9455596708322553,
+          "recall": 0.9452325965028043,
+          "f1-score": 0.9452230626015222,
+          "support": 6062.0
+        }
+      },
+      "test_inference_seconds": 0.012870999998995103,
+      "fit_seconds": 0.9140589000016917,
+      "thresholds": {
+        "low_threshold": 0.3254752462304461,
+        "high_threshold": 0.6745247537695539,
+        "method": "Split-conformal prediction-set uncertainty; Suspicious represents an empty or multi-class prediction set",
+        "nominal_miscoverage": 0.1,
+        "nonconformity_quantile": 0.3254752462304461,
+        "calibration_rows": 5454,
+        "empirical_calibration_coverage": 0.9002566923359002
+      },
+      "features": "train-fitted word/bigram TF-IDF"
+    },
+    "random_forest_hashed_linguistic": {
+      "accuracy": 0.8451006268558232,
+      "balanced_accuracy": 0.8450908717652645,
+      "precision_macro": 0.8454020621701596,
+      "recall_macro": 0.8450908717652645,
+      "f1_macro": 0.8450641610410897,
+      "brier_score_cg": 0.12412027015005861,
+      "expected_calibration_error_cg_10_bins": 0.11932571539419486,
+      "confusion_matrix_labels_cg_or": [
+        [
+          2515,
+          514
+        ],
+        [
+          425,
+          2608
+        ]
+      ],
+      "classification_report": {
+        "CG": {
+          "precision": 0.8554421768707483,
+          "recall": 0.8303070320237702,
+          "f1-score": 0.8426872172893282,
+          "support": 3029.0
+        },
+        "OR": {
+          "precision": 0.8353619474695708,
+          "recall": 0.859874711506759,
+          "f1-score": 0.8474411047928513,
+          "support": 3033.0
+        },
+        "accuracy": 0.8451006268558232,
+        "macro avg": {
+          "precision": 0.8454020621701596,
+          "recall": 0.8450908717652645,
+          "f1-score": 0.8450641610410897,
+          "support": 6062.0
+        },
+        "weighted avg": {
+          "precision": 0.8453954372181962,
+          "recall": 0.8451006268558232,
+          "f1-score": 0.8450657294632287,
+          "support": 6062.0
+        }
+      },
+      "test_inference_seconds": 0.3742348999949172,
+      "fit_seconds": 12.637977699996554,
+      "thresholds": {
+        "low_threshold": 0.45615118249234365,
+        "high_threshold": 0.5438488175076563,
+        "method": "Split-conformal prediction-set uncertainty; Suspicious represents an empty or multi-class prediction set",
+        "nominal_miscoverage": 0.1,
+        "nonconformity_quantile": 0.5438488175076563,
+        "calibration_rows": 5454,
+        "empirical_calibration_coverage": 0.9002566923359002
+      },
+      "features": "128 hashed word/bigram features + 9 linguistic features"
+    }
+  },
+  "threshold_calibration": {
+    "split": "validation rows excluding the fixed model-selection subset",
+    "selection_rows": 607,
+    "calibration_rows": 5454,
+    "nominal_miscoverage": 0.1,
+    "seed": 42,
+    "note": "Threshold recalibration changes no model artifacts or held-out test metrics."
+  }
+}

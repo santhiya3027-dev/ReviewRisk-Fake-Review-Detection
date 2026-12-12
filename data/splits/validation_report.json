@@ -1,0 +1,77 @@
+{
+  "rows": 40432,
+  "columns": [
+    "category",
+    "rating",
+    "label",
+    "review_text"
+  ],
+  "missing_values_by_column": {
+    "category": 0,
+    "rating": 0,
+    "label": 0,
+    "review_text": 0
+  },
+  "blank_review_text_rows": 0,
+  "unknown_or_missing_label_rows": 0,
+  "label_counts": {
+    "CG": 20216,
+    "OR": 20216
+  },
+  "exact_duplicate_rows_after_first": 12,
+  "duplicate_normalized_review_texts_after_first": 27,
+  "review_texts_with_conflicting_labels": 0,
+  "label_mapping": {
+    "CG": 0,
+    "OR": 1
+  },
+  "split_seed": 42,
+  "near_duplicate_grouping": {
+    "method": "word-trigram MinHash/LSH candidate search plus exact Jaccard",
+    "shingle_size_words": 3,
+    "signature_size": 64,
+    "lsh_bands": 16,
+    "rows_per_band": 4,
+    "similarity_metric": "Jaccard over unique word trigrams",
+    "similarity_threshold": 0.85,
+    "candidate_pairs": 19464,
+    "near_duplicate_pairs": 105,
+    "near_duplicate_groups": 74,
+    "largest_group_size": 6,
+    "split_method": "StratifiedGroupKFold; near-duplicate groups kept in one partition",
+    "split_folds": 20,
+    "folds_per_validation_or_test": 3,
+    "groups_with_conflicting_labels": 0,
+    "split_group_counts": {
+      "train": 28224,
+      "validation": 6046,
+      "test": 6044
+    }
+  },
+  "split_rows": {
+    "train": 28282,
+    "validation": 6061,
+    "test": 6062
+  },
+  "split_label_counts": {
+    "train": {
+      "OR": 14149,
+      "CG": 14133
+    },
+    "validation": {
+      "OR": 3033,
+      "CG": 3028
+    },
+    "test": {
+      "OR": 3033,
+      "CG": 3029
+    }
+  },
+  "output_dir": "data\\splits",
+  "source_file": {
+    "path": "data\\raw\\fake_reviews_dataset.csv",
+    "bytes": 15324616,
+    "sha256": "ea03422988824bc917b5f7217e3867e27b597c647d5261adfae73cd7a85e1e1a",
+    "license_reference": "OSF dataset record: CC BY 4.0; see ml/DATASET.md"
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "selection_method": "Highest macro-F1 at binary p(CG)>=0.5 on a fixed, stratified-group validation fold; test split not accessed",
+  "split": "validation",
+  "sample_rows": 607,
+  "sample_label_counts": {
+    "CG": 303,
+    "OR": 304
+  },
+  "random_seed": 42,
+  "distilbert_inference_seconds": 98.61783149999974,
+  "scores": {
+    "tfidf_logistic_regression": {
+      "macro_f1": 0.940687903068204,
+      "balanced_accuracy": 0.9406809101962827
+    },
+    "tfidf_linear_svm_calibrated": {
+      "macro_f1": 0.9604560260586319,
+      "balanced_accuracy": 0.9604828903943026
+    },
+    "random_forest_hashed_linguistic": {
+      "macro_f1": 0.8698291189923586,
+      "balanced_accuracy": 0.8698323779746395
+    },
+    "distilbert": {
+      "macro_f1": 0.48217840228273334,
+      "balanced_accuracy": 0.5706965433385444
+    }
+  },
+  "selected_classifier": "tfidf_linear_svm_calibrated",
+  "threshold_calibration": {
+    "split": "validation rows excluding the fixed model-selection subset",
+    "selection_rows": 607,
+    "calibration_rows": 5454,
+    "nominal_miscoverage": 0.1,
+    "seed": 42,
+    "note": "Threshold recalibration changes no model artifacts or held-out test metrics."
+  },
+  "selected_thresholds": {
+    "low_threshold": 0.3254752462304461,
+    "high_threshold": 0.6745247537695539,
+    "method": "Split-conformal prediction-set uncertainty; Suspicious represents an empty or multi-class prediction set",
+    "nominal_miscoverage": 0.1,
+    "nonconformity_quantile": 0.3254752462304461,
+    "calibration_rows": 5454,
+    "empirical_calibration_coverage": 0.9002566923359002
+  }
+}

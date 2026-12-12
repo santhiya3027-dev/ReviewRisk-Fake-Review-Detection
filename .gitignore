@@ -1,0 +1,127 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.sqlite3
+*.db
+
+# Virtual Environment
+venv/
+env/
+.venv/
+
+# Python packages
+*.egg-info/
+dist/
+build/
+
+# Node modules
+node_modules/
+
+# Vite
+dist/
+.vite/
+
+# Logs
+*.log
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Local state, backups, and generated browser artifacts
+.demo-runtime/
+backups/
+lfs/
+models/results/checkpoint-*/
+.pytest_cache/
+frontend/test-results*/
+frontend/playwright-report*/
+frontend/e2e-final-result.json
+*.sqlite
+*.sqlite-*
+
+# Private key material
+*.pem
+*.key
+*.p12
+*.pfx
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# ML model checkpoints
+# runs/
+# models/results/
+
+# Large datasets
+*.csv
+!data/demo/
+!data/demo/presentation_reviews.csv
+*.zip
+# *.pt
+# *.pth
+# *.pkl
+
+# SQLite database
+reviews.db
+# # Python
+# __pycache__/
+# *.pyc
+
+# # Virtual env
+# venv/
+# env/
+
+# # ML models
+# *.bin
+# *.pt
+# *.pth
+# *.safetensors
+# model/
+# models/
+
+# # Huggingface cache
+# .cache/
+
+# # SQLite
+# *.db
+
+# # Datasets
+# *.csv
+
+# # Node
+# frontend/node_modules/
+
+# # React build
+# frontend/build/
+
+# # Logs
+# *.log
+# # Python
+# __pycache__/
+# *.pyc
+# *.pyo
+# *.pyd
+
+# # Environment
+# venv/
+# .env
+
+
+# # OS files
+# .DS_Store
+# Thumbs.db
+
+# # Node
+# node_modules/
+
+# # Logs
+# *.log

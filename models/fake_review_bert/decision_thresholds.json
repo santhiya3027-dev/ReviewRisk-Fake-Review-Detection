@@ -1,0 +1,8 @@
+{
+  "temperature": 3.1627708428418164,
+  "low_threshold": 0.5813724398612976,
+  "high_threshold": 0.603635311126709,
+  "method": "5th/95th percentile of bootstrapped validation thresholds maximizing balanced accuracy",
+  "bootstrap_replicates": 100,
+  "seed": 42
+}

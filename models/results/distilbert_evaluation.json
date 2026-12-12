@@ -1,0 +1,68 @@
+{
+  "model": "Existing restored DistilBERT; no training performed",
+  "label_mapping": {
+    "CG": 0,
+    "OR": 1
+  },
+  "temperature": 3.1627708428418164,
+  "calibration_fit": "Validation only; scalar temperature minimizes validation negative log-likelihood",
+  "inference_seconds": {
+    "validation": 457.360648700007,
+    "test": 485.9450399999914
+  },
+  "thresholds": {
+    "low_threshold": 0.5813724398612976,
+    "high_threshold": 0.603635311126709,
+    "method": "5th/95th percentile of bootstrapped validation thresholds maximizing balanced accuracy",
+    "bootstrap_replicates": 100,
+    "seed": 42
+  },
+  "validation_rows": 6061,
+  "test_rows": 6062,
+  "test_metrics": {
+    "accuracy": 0.5836357637743319,
+    "balanced_accuracy": 0.5839022649175347,
+    "precision_macro": 0.7413101074835243,
+    "recall_macro": 0.5839022649175347,
+    "f1_macro": 0.5026645926166315,
+    "brier_score_cg": 0.2302645444869995,
+    "expected_calibration_error_cg_10_bins": 0.10509257553946026,
+    "confusion_matrix_labels_cg_or": [
+      [
+        2992,
+        37
+      ],
+      [
+        2487,
+        546
+      ]
+    ],
+    "classification_report": {
+      "CG": {
+        "precision": 0.5460850520167914,
+        "recall": 0.9877847474413998,
+        "f1-score": 0.7033380347907852,
+        "support": 3029.0
+      },
+      "OR": {
+        "precision": 0.9365351629502573,
+        "recall": 0.18001978239366964,
+        "f1-score": 0.3019911504424779,
+        "support": 3033.0
+      },
+      "accuracy": 0.5836357637743319,
+      "macro avg": {
+        "precision": 0.7413101074835243,
+        "recall": 0.5839022649175347,
+        "f1-score": 0.5026645926166315,
+        "support": 6062.0
+      },
+      "weighted avg": {
+        "precision": 0.7414389263917834,
+        "recall": 0.5836357637743319,
+        "f1-score": 0.5025321786000204,
+        "support": 6062.0
+      }
+    }
+  }
+}
