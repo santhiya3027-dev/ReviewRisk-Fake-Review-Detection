@@ -19,6 +19,13 @@ build/
 # Node modules
 node_modules/
 
+# This repository uses npm/package-lock.json; keep incidental Bun locks local.
+/frontend/bun.lock
+/frontend/bun.lockb
+
+# Empty stray file present in the working tree; it is not project input.
+/objects.txt
+
 # Vite
 dist/
 .vite/

@@ -20,8 +20,8 @@ if (-not (Test-Path $StatePath -PathType Leaf)) {
 
 $state = Get-Content -LiteralPath $StatePath -Raw | ConvertFrom-Json
 $expected = @(
-    @{ Id=[int]$state.FrontendPid; Path=[string]$state.NodeExecutable; Started=[string]$state.FrontendProcessStarted; Label='Vite frontend' },
-    @{ Id=[int]$state.BackendPid; Path=[string]$state.PythonExecutable; Started=[string]$state.BackendProcessStarted; Label='FastAPI backend' }
+    @{ Id=[int]$state.FrontendPid; Path=[string]$state.NodeExecutable; Started=$state.FrontendProcessStarted; Label='Vite frontend' },
+    @{ Id=[int]$state.BackendPid; Path=[string]$state.PythonExecutable; Started=$state.BackendProcessStarted; Label='FastAPI backend' }
 )
 $failed = $false
 foreach ($item in $expected) {
@@ -30,7 +30,15 @@ foreach ($item in $expected) {
         Write-Host "$($item.Label) PID $($item.Id) has already exited."
         continue
     }
-    $recordedStart = [datetime]::Parse($item.Started).ToUniversalTime()
+    if ($item.Started -is [datetime]) {
+        $recordedStart = $item.Started.ToUniversalTime()
+    } else {
+        $recordedStart = [datetime]::Parse(
+            [string]$item.Started,
+            [System.Globalization.CultureInfo]::InvariantCulture,
+            [System.Globalization.DateTimeStyles]::RoundtripKind
+        ).ToUniversalTime()
+    }
     $actualStart = $proc.StartTime.ToUniversalTime()
     if ($proc.Path -ne $item.Path -or [math]::Abs(($actualStart - $recordedStart).TotalSeconds) -gt 2) {
         Write-Host "Refusing to stop PID $($item.Id): executable path or start time does not match the recorded demo process." -ForegroundColor Red

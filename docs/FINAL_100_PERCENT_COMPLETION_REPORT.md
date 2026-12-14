@@ -1,5 +1,7 @@
 # ReviewRisk Completion Report
 
+> **Historical snapshot (12 December 2026):** The 84/100 estimate and security scan outputs below predate the 14 December audit. Current test evidence, security-audit limitations, and the updated 85/100 estimate are in [FINAL_ACCEPTANCE_REPORT.md](FINAL_ACCEPTANCE_REPORT.md), [TESTING_REPORT.md](TESTING_REPORT.md), and [ACADEMIC_RELEASE_AUDIT_2026-12-14.md](ACADEMIC_RELEASE_AUDIT_2026-12-14.md). Retain this report as history; do not use its package totals as current.
+
 **Audit date:** 12 December 2026<br>
 **Checkout:** current local working tree; no GitHub push performed<br>
 **Assessment:** academically demonstrable with documented limitations; not production-ready and not 100% complete.

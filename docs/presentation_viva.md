@@ -132,7 +132,7 @@ Review history includes review text, category, corpus prediction, probabilities,
 
 ### 28. How is admin authentication implemented and what are its limits?
 
-One environment-configured username and PBKDF2-SHA256 password hash are verified at login. The API issues an eight-hour bearer token held in memory; the frontend stores it in sessionStorage. There is no rate limiting, multi-user roles, persistent revocation, or production identity provider.
+One environment-configured username and PBKDF2-SHA256 password hash are verified at login. Five failed attempts per client address in 60 seconds return HTTP 429 with `Retry-After`. The API issues an eight-hour bearer token held in memory; logout revokes it in the active process, and the frontend stores it in sessionStorage. Rate-limit and revocation state are not shared across workers or restarts. There are no multi-user roles or production identity provider, so this remains a supervised-demo prototype.
 
 ### 29. What is the Ott evaluation status?
 

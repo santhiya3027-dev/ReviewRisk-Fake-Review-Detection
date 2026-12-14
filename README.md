@@ -36,12 +36,29 @@ VADER sentiment accuracy is 0.7593 and macro-F1 is 0.4206 against rating-derived
 
 Use Python 3.12 and Node.js/npm. From the project root:
 
+### Get the complete repository on a new laptop
+
+Install [Git for Windows](https://gitforwindows.org/) and [Git LFS](https://git-lfs.com/) before cloning. The dataset, saved classical models/vectorizer, and DistilBERT weights are tracked with Git LFS. A normal Git clone without fetching LFS content can leave small pointer files where model/data files are expected. Do not use GitHub's source ZIP as the submission copy.
+
+```powershell
+git lfs install
+git clone https://github.com/santhiya3027-dev/ReviewRisk-Fake-Review-Detection.git ReviewRisk
+Set-Location .\ReviewRisk
+git lfs pull
+git lfs ls-files
+```
+
+For an already-cloned checkout, run `git lfs install` once and then `git lfs pull` from the repository root. Confirm the model/data files are full files before setup; for example, `models\fake_review_bert\model.safetensors` should be approximately 268 MB, not a short text pointer. The tracked saved files are required for local inference; training is not part of startup.
+
+Do not copy the existing `.venv` from another computer. Create a new Python 3.12 environment and install dependencies as shown below. The current audit machine's existing `.venv` differs from several exact Python pins in `backend/requirements.txt`; a clean-machine install from those pins has not yet been verified. Check the audit addendum and run the regression commands after installation.
+
 ```powershell
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
 .\.venv\Scripts\python.exe -m pip install -r backend\requirements-dev.txt
 cd frontend
 npm ci
+npx playwright install chromium
 cd ..
 ```
 
@@ -50,14 +67,14 @@ cd ..
 The PowerShell launcher checks the existing environment and model files, runs a saved Linear SVM/TF-IDF inference, confirms the ports are free, creates a fresh SQLite database under the ignored `.demo-runtime` folder, prompts for a temporary admin password without echoing it, and starts single-worker FastAPI plus Vite on loopback.
 
 ```powershell
-Set-Location 'F:\downloads\fake-review-detection-system-main\fake-review-detection-system-main'
+Set-Location 'C:\path\to\ReviewRisk' # replace with the folder where you cloned ReviewRisk
 .\scripts\start-demo.ps1
 ```
 
 Open `http://127.0.0.1:8080`. The health endpoint is `http://127.0.0.1:8000/health`; API docs are at `http://127.0.0.1:8000/docs`. Sign in as `demo-admin` with the password entered at startup. Stop the servers with:
 
 ```powershell
-Set-Location 'F:\downloads\fake-review-detection-system-main\fake-review-detection-system-main'
+Set-Location 'C:\path\to\ReviewRisk' # replace with the folder where you cloned ReviewRisk
 .\scripts\stop-demo.ps1
 ```
 
@@ -68,7 +85,7 @@ The launcher does not stop processes that it did not start. If a port is occupie
 From the project root:
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest -q --import-mode=importlib
+.\.venv\Scripts\python.exe -B -m pytest -p no:cacheprovider tests --import-mode=importlib
 .\.venv\Scripts\python.exe -m pip check
 ```
 
@@ -79,11 +96,12 @@ npm test
 npx tsc --noEmit
 npm run lint
 npm run build
-$env:PLAYWRIGHT_BROWSERS_PATH = "C:\Users\Surya\AppData\Local\ms-playwright"
 npm run test:e2e
 ```
 
 The Playwright runner starts isolated FastAPI and Vite processes, uses a temporary SQLite database, and stops its child processes on completion. The HTML report is written to `frontend/playwright-report/`; screenshots and diagnostics are in `frontend/test-results/`.
+
+**Current release check (14 December 2026):** 30 backend tests, 10 frontend tests, TypeScript pass, ESLint pass with 7 warnings, production build pass, and 4 Chromium E2E scenarios pass with exit code 0. The latest npm audit attempt could not reach the registry; pip-audit was unavailable, so prior vulnerability totals are historical rather than current audit results. A clean Python 3.12 install from the pinned requirements has not been verified on a second computer. See the [testing report](docs/TESTING_REPORT.md) and [academic-release audit](docs/ACADEMIC_RELEASE_AUDIT_2026-12-14.md) for commands, evidence, and remaining limits.
 
 ## Reproducing ML experiments
 
@@ -96,6 +114,7 @@ The checked-in reports and model artifacts are the submission results. **Do not 
 - Neutral sentiment F1 is 0.0649. Do not present sentiment as reliable ground truth.
 - No Ott external evaluation has been completed. Its hotel truthful/deceptive labels must not be merged into Salminen CG/OR without a documented harmonization protocol.
 - Admin authentication is a single-admin supervised-demo prototype: PBKDF2-SHA256 password hashes, five failed attempts per client address per 60-second window, eight-hour process-local bearer tokens, server-side logout revocation, and browser `sessionStorage`. Rate limits and revocations are not shared across multiple workers; there is no role system or production identity provider. Do not use production credentials or expose the service publicly.
+- Vite 5.4.21 has a known critical dev-server advisory. The development server now defaults to loopback; keep it local and do not override the host to a network interface until a patched compatible release is installed and tested. The complete dependency audit is blocked by registry/network access, as described above.
 - Runtime Google Fonts requests were removed in favor of system font fallbacks. Demo shop photos still use remote Unsplash URLs and may be unavailable offline; they are not needed for review analysis.
 
 ## Documentation
@@ -107,6 +126,7 @@ The checked-in reports and model artifacts are the submission results. **Do not 
 - [Windows user manual](docs/user_manual.md)
 - [Project demonstration checklist](docs/DEMO_CHECKLIST.md)
 - [Release inventory and backup checklist](docs/RELEASE_INVENTORY.md)
+- [Academic-release and dependency audit](docs/ACADEMIC_RELEASE_AUDIT_2026-12-14.md)
 - [Architecture](docs/architecture.md)
 - [Dataset and licensing notes](docs/dataset_details.md)
 - [Methodology](docs/methodology.md)

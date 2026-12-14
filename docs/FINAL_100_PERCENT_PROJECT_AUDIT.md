@@ -1,5 +1,7 @@
 # ReviewRisk – Final Project Audit
 
+> **Historical snapshot (12 December 2026):** This report's score (80/100), 26-test count, and dependency-scan totals describe that audit only. Current evidence is summarized in [FINAL_ACCEPTANCE_REPORT.md](FINAL_ACCEPTANCE_REPORT.md), [TESTING_REPORT.md](TESTING_REPORT.md), and [ACADEMIC_RELEASE_AUDIT_2026-12-14.md](ACADEMIC_RELEASE_AUDIT_2026-12-14.md). Do not read the advisory count below as a current scan result.
+
 **Audit date:** 12 December 2026<br>
 **Audited checkout:** `F:\downloads\fake-review-detection-system-main\fake-review-detection-system-main`<br>
 **Audit result:** **80/100**<br>

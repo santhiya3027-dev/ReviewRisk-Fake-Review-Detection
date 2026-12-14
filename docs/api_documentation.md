@@ -40,7 +40,11 @@ returns 400; a header-only CSV returns 422 because it has no review rows.
 - `POST /admin/login`: JSON `{"username":"…","password":"…"}`; returns an
   eight-hour bearer token when `REVIEWRISK_ADMIN_USERNAME` and a PBKDF2-SHA256
   `REVIEWRISK_ADMIN_PASSWORD_HASH` are configured. Generate a hash using
-  `python -m backend.hash_admin_password` (hidden password prompt).
+  `python -m backend.hash_admin_password` (hidden password prompt). Five failed
+  attempts per client address in a rolling 60-second window return HTTP 429 and
+  `Retry-After`.
+- `POST /admin/logout`: requires the bearer token and revokes it in the active
+  backend process. A subsequent protected request with that token returns 401.
 - `GET /review-logs?limit=50&offset=0`: newest records, paginated (`limit` 1–200),
   with optional `search`, `dataset_label`, `category`, `authenticity`, `sentiment`,
   `start_date` and `end_date` filters. Dates use `YYYY-MM-DD`.
@@ -57,5 +61,7 @@ returns 400; a header-only CSV returns 422 because it has no review rows.
 
 Input and database errors return 4xx/5xx status codes with concise messages.
 History and aggregate routes require the bearer token. This prototype has one
-environment-configured admin credential and in-memory token state; it does not
-provide multi-user roles, rate limiting, or persistent token revocation.
+environment-configured admin credential. Tokens expire after eight hours and
+logout revokes the active token, but token and rate-limit state are process-local
+and are not shared across workers or restarts. It does not provide multi-user
+roles or a production identity provider.

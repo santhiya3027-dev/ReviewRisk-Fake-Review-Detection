@@ -106,9 +106,13 @@ The admin login uses credentials configured through
 `python -m backend.hash_admin_password`). The API issues
 an eight-hour in-memory bearer token for history and aggregate routes; tokens
 are cleared when the backend restarts. The React client holds that token in
-session storage. This is a single-admin prototype, without rate limiting,
-multi-user roles, persistent revocation, or hardened production identity
-management. Use TLS and a real identity provider before deployment.
+session storage. Login is limited to five failed attempts per client address
+per 60-second window and responds with HTTP 429 plus `Retry-After`. Tokens are
+revoked on logout in the active process. These controls are in memory and do
+not synchronize across multiple workers or restarts. This remains a
+single-admin prototype without roles, shared session storage, or a production
+identity provider. Use a maintained identity service and shared rate/session
+store before deployment.
 
 ## Results, future work, and conclusion
 
@@ -122,19 +126,19 @@ performance on live reviews or other domains. Detailed metrics, calibration,
 class supports, and confusion matrices are in [`model_evaluation.md`](model_evaluation.md).
 
 Future work should complete a separately reported Ott deceptive-opinion
-evaluation with a documented target mapping, collect human-annotated,
-domain-matched sentiment labels (especially neutral examples), and complete
-browser-driven end-to-end testing. Sentiment thresholds or models should be
-selected on training/validation data and then evaluated once on an untouched
-test set. Production deployment would also need rate limiting, multi-user
-identity management, hardened token handling, TLS, and an explicit review-text
-retention policy.
+evaluation with a documented target mapping and collect human-annotated,
+domain-matched sentiment labels (especially neutral examples). Browser-driven
+E2E is implemented and has passed the active four-scenario suite. Sentiment
+thresholds or models should be selected on training/validation data and then
+evaluated once on an untouched test set. Production deployment would need
+shared rate/session storage, multi-user identity management, hardened token
+handling, TLS, and an explicit review-text retention policy.
 
 ReviewRisk demonstrates an end-to-end research prototype for corpus-label
 classification, uncertainty communication, independent sentiment estimates,
 CSV batch analysis, and local history. Current evidence supports the selected
-Linear SVM only on the Salminen held-out split. Browser E2E, external Ott
-evaluation, stronger sentiment validation, and production-grade authentication
-remain outstanding. The project is suitable for a supervised academic
+Linear SVM only on the Salminen held-out split. External Ott evaluation,
+stronger sentiment validation, a clean-machine install check, and
+production-grade authentication remain outstanding. The project is suitable for a supervised academic
 demonstration when these limitations are disclosed, but not for an
 unqualified production release.

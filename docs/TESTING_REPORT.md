@@ -1,74 +1,77 @@
 # ReviewRisk Final Testing Report
 
-**Verification date:** 12 December 2026  
-**Scope:** Existing application and saved model artifacts; no model training, split regeneration, original database reset, or feature rewrite was performed for this report.
+**Verification date:** 14 December 2026
+**Scope:** current working tree; no training, split regeneration, source dataset edits, serving-model replacement, or changes to `reviews.db`.
 
-## Automated checks
+## Release checks run in this audit
 
-| Area | Command | Result |
+| Area | Command and working directory | Result |
 | --- | --- | --- |
-| Backend | From project root: .\.venv\Scripts\python.exe -m pytest -q --import-mode=importlib | 52 passed in 156.54 seconds. |
-| Python dependencies | From project root: .\.venv\Scripts\python.exe -m pip check | No broken requirements found. |
-| Frontend unit/component tests | From frontend: npm test | 9 passed across 4 test files. |
-| TypeScript | From frontend: npx tsc --noEmit | Passed. |
-| ESLint | From frontend: npm run lint | Passed, 0 errors and 7 existing react-refresh/only-export-components warnings. |
-| Production build | From frontend: npm run build | Passed; Vite generated production assets. |
-| Browser E2E | From frontend, set PLAYWRIGHT_BROWSERS_PATH to the installed Chromium cache and run npm run test:e2e | 4 passed in 47.1 seconds; process exit code 0. |
+| Backend tests | `..\.venv\Scripts\python.exe -B -m pytest -p no:cacheprovider tests --import-mode=importlib` from project root | **30 passed, exit 0**, 166.00 s. |
+| Frontend tests | `npm test` from `frontend` | **10 passed** across 4 files, exit 0. React Router emitted two future-flag warning types. |
+| TypeScript | `npx tsc --noEmit` from `frontend` | **Passed, exit 0.** |
+| ESLint | `npm run lint` from `frontend` | **Passed, exit 0;** 0 errors and 7 existing `react-refresh/only-export-components` warnings. The first concurrent lint attempt failed because the simultaneous build temporarily moved a Vite config; the serial rerun passed. |
+| Production build | `npm run build -- --outDir ..\.demo-runtime\release-build-20261214` from `frontend` | **Passed, exit 0.** Output was directed to an ignored audit folder so the existing `frontend/dist` was not replaced. |
+| Playwright Chromium E2E | Set `PLAYWRIGHT_BROWSERS_PATH` to the existing Chromium cache, then run `npm run test:e2e -- --reporter=list --output ..\.demo-runtime\e2e-output-20261214-hostfix` from `frontend` | **4 passed, exit 0** (40.8 s). The harness started and stopped owned FastAPI/Vite children after the loopback default-host change. |
+| Python dependency consistency | `..\.venv\Scripts\python.exe -m pip check` from project root | **No broken requirements found, exit 0.** This checks installed dependency consistency, not CVEs or exact agreement with every manifest pin. |
+| npm security audit | `npm audit --json` from `frontend` | **Unable to obtain audit data, exit 1:** DNS resolution for `registry.npmjs.org` failed (`ENOTFOUND`). No current finding count can be inferred from this command. |
+| Python security audit | `..\.venv\Scripts\python.exe -m pip_audit` from project root | **Unavailable, exit 1:** `pip_audit` is not installed. The offline `uvx` path was also unavailable in the environment; historical scanner totals are not a fresh audit. |
 
-The backend command uses importlib mode because preserved backup folders contain test modules with the same basenames as the active tests. This avoids pytest importing the backup copies during collection. It does not skip the active test files.
+The active backend suite contains 30 tests. Older documents that state 52, 30, or 26 are audit-time snapshots; this table is the current run. E2E test results use generated credentials and a temporary SQLite database. The current output, 13 screenshots, four diagnostics JSON files, and `.last-run.json` are under ignored `.demo-runtime/e2e-output-20261214-hostfix/`; the prior same-day E2E output remains preserved in `.demo-runtime/e2e-output-20261214/`. The run used the existing Chromium cache at `C:\Users\Surya\.codex\visualizations\2026\12\10\01a25e81-338a-7723-bd4d-f4024b786e74\reviewrisk-playwright-browsers` and overrode the reporter to `list`, so it did not replace previously saved HTML reports.
 
-## Browser evidence
+## Browser workflows verified
 
-Playwright ran the real React frontend and FastAPI backend in Chromium. The E2E harness uses a temporary SQLite path and test-only admin credentials. It starts Python and Vite as direct child processes, waits for readiness, runs Playwright, and stops both processes in its cleanup block.
+Playwright exercised the real React frontend connected to a live FastAPI backend in Chromium:
 
-| Scenario | Verified browser behavior |
+| Scenario | Verified behavior |
 | --- | --- |
-| Landing/public | Landing title and content, navigation to Detect, Demo Shop rendering, mobile navigation and viewport sizing. |
-| Individual review | Empty-review message; the expected Likely Genuine, Suspicious, and Likely Fake outputs for the three checked synthetic SVM inputs; Positive, Negative, and Neutral sentiment cases; separate risk/confidence and CG/OR interpretation. |
-| CSV batch | 52 synthetic records processed; aggregate and sentiment counts shown; detailed CSV downloaded and checked; missing text-column and blank-review errors displayed. |
-| Admin/history | Unauthenticated protected request returns 401; protected page redirects; invalid then valid login; dashboard aggregate/chart display; mobile admin layout; history pagination from 50 to 58 rows; search, category and sentiment filters; history CSV export. |
+| Landing/public navigation | Landing page title/content, navigation to Detect, Demo Shop route, mobile menu, and mobile width without horizontal overflow. |
+| Individual review | Empty input validation; Likely Genuine, Suspicious, and Likely Fake results; Positive, Negative, and Neutral labels; distinct risk/confidence; CG/OR meaning; Linear SVM term contributions. |
+| CSV batch | 52 synthetic rows; aggregate and sentiment counts; row-level output; downloaded CSV content/row count; missing text-column and blank-review errors. The API returned the expected 422 validation responses for invalid inputs. |
+| Admin/dashboard/history | Unauthorized API request returns 401; protected page redirects; invalid and valid login; dashboard aggregate and chart; mobile dashboard layout; 50-row initial history page plus pagination to 58; search, category, sentiment, and date filters; CSV export; logout token revocation and protected-route redirect. |
 
-After the run, Playwright's frontend/test-results/.last-run.json reported passed with no failed tests. The HTML report is frontend/playwright-report/index.html. Twelve PNG screenshots and four per-test browser-diagnostics.json files were present under frontend/test-results/.
+Captured diagnostics report zero uncaught page exceptions and zero failed ReviewRisk API requests in the four scenarios. Browser console errors were the expected 401 unauthorized and two 422 invalid-CSV responses. The landing/demo-shop test recorded seven `ERR_ABORTED` requests caused by navigation or leaving the route; the fixture explicitly ignores these aborted requests. No successful DNS failure was recorded in this run. External Unsplash photos can still require network access outside the checked workflows.
 
-The captured diagnostics had no uncaught JavaScript page exceptions and no failed ReviewRisk API requests. Expected 401 unauthorized and 422 invalid-CSV responses appear in the browser console. Route changes can abort unused Vite module requests. DNS resolution for Google Fonts and Unsplash sample-shop images failed in this network-restricted environment; those external resources are not required for the local API/model workflows.
+## Windows launcher check
 
-## Stored ML results checked against JSON
+The actual PowerShell launcher was run on 14 December with test-only ports 18000/18080, a temporary database under `.demo-runtime`, and a temporary password entered through the hidden prompt. Startup verified the saved SVM/TF-IDF inference, `/health` returned a healthy serving classifier, and the Vite frontend returned HTTP 200. Existing caller values for `REVIEWRISK_ADMIN_USERNAME`, `VITE_API_BASE_URL`, and `PYTHONPATH` were restored after the launcher returned. `scripts/stop-demo.ps1` stopped the two recorded live processes, removed only its process-state file, and left both test ports closed according to `netstat`; the combined smoke command completed with **exit 0**.
 
-The values below were checked against models/baselines/comparison_report.json, models/results/distilbert_evaluation.json, models/results/sentiment_evaluation.json, and models/results/validation_model_selection.json. The test run did not retrain or retune models.
+This check exposed and fixed a PowerShell timestamp parsing bug in `scripts/stop-demo.ps1`: `ConvertFrom-Json` can turn ISO timestamps into localized `DateTime` objects, which the old cleanup path attempted to parse as text. The launcher environment-restoration fix is in `scripts/start-demo.ps1`. The default Vite host was also restricted to loopback because the existing Vite package is covered by a critical dev-server advisory. A plain Vite CLI start without a host override returned HTTP 200 and logged its local URL as `127.0.0.1`; a concurrent `netstat` query did not expose a listener row while that HTTP request succeeded, so this check verifies the configuration and Vite readiness output rather than a second-machine network probe. The PowerShell scripts parse successfully. This verifies this machine's startup path; it is not a clean-install verification on a second laptop.
+
+## Stored ML results and data integrity
+
+Stored results were read from the repository JSON artifacts; they were not recomputed by retraining or retuning during this verification.
 
 ### Authenticity
 
-All models use the same saved Salminen test partition: 6,062 rows, with 3,029 CG and 3,033 OR. Mapping is CG=0 and OR=1.
+The corpus target mapping is **CG = Computer Generated (0)** and **OR = Original Review (1)**. Neither dataset category is universal proof of fraud or authenticity. `Suspicious` is an uncertainty/abstention display state, not a third supervised label.
 
-| Model | Accuracy | Balanced accuracy | Macro-F1 | Brier for CG | ECE, 10 bins |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| TF-IDF + Logistic Regression | 0.9302 | 0.9302 | 0.9302 | 0.0616 | 0.0899 |
-| TF-IDF + calibrated Linear SVM (serving default) | 0.9452 | 0.9452 | 0.9452 | 0.0421 | 0.0284 |
-| 128 hashed word/bigram + 9 linguistic features + Random Forest | 0.8451 | 0.8451 | 0.8451 | 0.1241 | 0.1193 |
-| Restored DistilBERT, temperature calibrated on validation | 0.5836 | 0.5839 | 0.5027 | 0.2303 | 0.1051 |
+| Model | Accuracy | Macro-F1 | Brier for CG | ECE, 10 bins |
+| --- | ---: | ---: | ---: | ---: |
+| TF-IDF + Logistic Regression | 0.9302 | 0.9302 | 0.0616 | 0.0899 |
+| TF-IDF + calibrated Linear SVM (serving default) | 0.9452 | 0.9452 | 0.0421 | 0.0284 |
+| Hashed text/linguistic features + Random Forest | 0.8451 | 0.8451 | 0.1241 | 0.1193 |
+| Restored DistilBERT | 0.5836 | 0.5027 | 0.2303 | 0.1051 |
 
-The baseline confusion matrix for Linear SVM has true CG/OR as rows and predicted CG/OR as columns: [[2904, 125], [207, 2826]]. The SVM was selected on a fixed 607-row validation fold. Other validation groups calibrate uncertainty thresholds; the held-out test split is not used for model selection or calibration. Its saved Suspicious interval is P(CG) 0.325475–0.674525 and calibration coverage was 0.9003.
-
-The restored DistilBERT checkpoint was evaluated but not retrained. Its held-out macro-F1 is 0.5027 and OR recall is 0.1800 at the binary threshold; it is not the configured serving model.
+All use the saved 6,062-row Salminen held-out test split. DistilBERT's stored confusion matrix is `[[2992, 37], [2487, 546]]` (true CG/OR rows; predicted CG/OR columns), so it has weak OR recall at the 0.5 threshold and is not the serving model. The saved protocol uses train-only vectorizer/model fitting and validation-only model selection/calibration; the held-out test is not used for those choices. A read-only check on the three split files found zero normalized review-text overlaps and zero duplicate-group ID overlaps across train, validation, and test.
 
 ### Sentiment
 
-VADER reads text only. Evaluation compares it with weak labels derived from Salminen ratings (1–2 Negative, 3 Neutral, 4–5 Positive); ratings are not model input. On 6,062 test rows, accuracy is 0.7593 and macro-F1 is 0.4206. **Neutral F1 is 0.0649** (precision 0.0947, recall 0.0494, support 547). This class is weak; do not describe sentiment outputs as ground truth.
+VADER operates independently of authenticity. Its stored held-out metrics are 0.7593 accuracy and 0.4206 macro-F1 against rating-derived weak labels; **Neutral F1 is 0.0649** (support 547). Star ratings are imperfect proxies for text sentiment. This Neutral result is weak and must be disclosed; no test-set retuning was done.
 
-## Dataset integrity check
+### Dataset and database
 
-The raw CSV was read-only checked against the recorded source hash: 15,324,616 bytes; SHA-256 ea03422988824bc917b5f7217e3867e27b597c647d5261adfae73cd7a85e1e1a. It contains 40,432 records with columns category, rating, label, and text_. Counts are CG 20,216 and OR 20,216; there are no null values or blank text rows. The split files remain train 28,282 / validation 6,061 / test 6,062. The verified model file remains 267,832,560 bytes with SHA-256 51f8b95eaff2e236793cb4e6b0671a43405a5f66e73c94b04e1a32ce84b53edd.
+The source Salminen CSV contains 40,432 rows and columns `category`, `rating`, `label`, and `text_`; the dataset loader normalizes `text_` to `review_text`. The stored validation report records 12 exact duplicate rows, 27 repeated normalized texts after the first occurrence, no missing/blank values, and no conflicting labels. The saved split counts are 28,282 train / 6,061 validation / 6,062 test. Dataset source, attribution, and recorded license metadata are in [`dataset_details.md`](dataset_details.md). The Ott hotel corpus remains a separate, pending supplementary evaluation.
 
-Dataset source and OSF CC BY 4.0 metadata are documented in dataset_details.md. Attribution and applicable underlying source-platform terms remain relevant.
+`reviews.db` was checked with a read-only SQLite connection after these tests: `PRAGMA integrity_check` returned `ok`, table `review_logs` had 0 rows, and the SHA-256 remained `e2ca75301e502a4fe424ab39f7ce82a862e7cb93997f5f04515f0788f51fb9b5`. The E2E and launcher used isolated temporary databases. No dataset, split, or model artifact was written by the checks.
 
-## Security and quality limitations
+## Dependency and cross-laptop limitations
 
-- Admin access is a single environment-configured prototype. Password hashes use PBKDF2-SHA256 and bearer tokens expire after eight hours, but there is no login rate limiting, roles/multiple users, persistent revocation, or production identity provider.
-- The frontend holds the bearer token in sessionStorage; same-origin script injection could expose it. Use temporary credentials and do not expose the demo service publicly.
-- No Git metadata exists in this project folder, so current tracked-file status and a Git-based secret-history scan cannot be reported. The ignored .env file was not present during prior inspection; .env.example contains blank placeholders.
-- The Ott external evaluation remains pending. Do not merge its truthful/deceptive labels with Salminen CG/OR labels without a written harmonization method.
-- The VADER Neutral result is weak, the DistilBERT test result is materially below the SVM, and external fonts/images may fail without network access.
+- Earlier reports record different npm totals (10 versus 19) and one historical Python scan reported 268 advisory records across 12 packages. Those are not current counts. The 14 December npm audit could not reach the registry, and `pip-audit` could not run; see [`ACADEMIC_RELEASE_AUDIT_2026-12-14.md`](ACADEMIC_RELEASE_AUDIT_2026-12-14.md) for package-level triage and mitigations. Do not claim a clean or zero-vulnerability result.
+- The manifest cleanup removed the unused direct `zod`, Django, and `sqlparse` requirements; the active source did not import them. The existing `node_modules` has an extraneous copy of Zod until a clean `npm ci`; no source files import it. Vite remains on 5.4.21, but the app's default and documented launcher bind loopback to mitigate its network-exposure precondition. No trained model or Python runtime library was upgraded in this pass.
+- The installed `.venv` does not exactly match several Python pins in `backend/requirements.txt`; `pip check` alone does not prove a clean install from those pins. A clean Python 3.12 install and full regression on a second Windows laptop remain unverified.
+- The README now instructs users to install Git LFS and run `git lfs pull`. A clean clone/LFS retrieval on a second machine was not verified in this pass.
+- Admin authentication remains a single-process supervised-demo prototype. Password hashes are PBKDF2-SHA256, five failures per client address per 60 seconds are throttled, tokens expire after eight hours, and logout revokes the token in the active process. The token is stored in `sessionStorage`; rate-limit/revocation state is not shared across workers or restarts. Do not expose this service publicly or claim production authentication.
+- Ott evaluation is pending. DistilBERT quality is materially below the SVM, and Neutral sentiment F1 remains 0.0649. These are research limitations, not hidden or tuned away.
 
-## Data preservation
-
-This verification used the saved models and split files read-only. E2E records used a fresh SQLite database under the OS temporary directory. The original repository reviews.db, datasets, splits, trained model artifacts, and prior backups were not reset or replaced.
+**Readiness:** suitable for a supervised local BE CSE demonstration when the listed limitations are disclosed. **Not production-ready.**

@@ -1,111 +1,63 @@
 # ReviewRisk Final Acceptance Report
 
-**Assessment date:** 12 December 2026  
-**Completion estimate:** **93%** of the supervised-demo and academic project scope. The browser suite now exits cleanly; remaining work is the separate Ott evaluation, weak Neutral sentiment results, and production-grade admin security.  
-**Decision:** Ready for a supervised academic demonstration with the limitations below disclosed. The four Chromium E2E scenarios passed and the test command exited with code 0. This is not production readiness.
+**Assessment date:** 14 December 2026
+**Current estimate:** **85/100** for the supervised-demo and BE CSE academic scope. This is a transparent engineering estimate, not a formal grade.
+**Verdict:** **READY WITH MINOR FIXES** for a supervised localhost demonstration when limitations are disclosed. **Not production-ready.**
 
-## Browser E2E
+## Score basis
 
-The repository had `@playwright/test` 1.58.2 installed, but its configuration imported `lovable-agent-playwright-config`, a package absent from the manifest and lockfile. That reference was an environment-specific template dependency. The config uses standard `@playwright/test`; Chromium 145.0.7632.6 is installed.
+| Category | Score | Evidence / deduction |
+| --- | ---: | --- |
+| Core workflows | 25/25 | Real Chromium E2E verified individual review, all authenticity display states, sentiment examples, CSV batch/validation/export, dashboard, history, filters, pagination, admin login/logout, protected routes, and mobile layout. |
+| ML and research evidence | 18/25 | SVM results are reproducibly documented on one Salminen held-out split. DistilBERT performance is weak (macro-F1 0.5027), VADER Neutral F1 is 0.0649, and Ott external evaluation is pending. |
+| Testing and stability | 19/20 | 30 backend, 10 frontend, 4 Chromium E2E tests plus TypeScript, lint and production build passed. Existing local environment does not verify a clean install from pinned requirements; npm/pip security scans were blocked. |
+| Security | 10/15 | Password hashing, rate limiting, expiry, logout revocation, protected APIs, bounded uploads and safe local launcher are tested. Admin state is process-local/prototype-grade and dependency advisories remain unresolved. |
+| Documentation and portability | 13/15 | Setup, LFS, tests, data/model caveats, audit, manual and backup instructions are aligned. Clean setup on a second Windows laptop and remote LFS restoration are not verified. |
 
-The latest full Chromium run passed all four Playwright scenarios in **47.1 seconds**:
+## Current verification
 
-| Scenario | Browser checks exercised |
-| --- | --- |
-| Landing and public navigation | Landing page/title, Detect navigation, Demo Shop, mobile navigation and viewport layout |
-| Individual analysis | Empty-input message; Likely Genuine, Suspicious and Likely Fake SVM outputs; Positive, Negative and Neutral sentiment outputs; risk/confidence presentation and CG/OR explanation |
-| CSV batch | Synthetic 52-row CSV upload and results, sentiment counts, downloadable row-level report, missing text column and blank text validation |
-| Admin and history | Unauthenticated API returns 401, protected route redirects, invalid then valid login, dashboard aggregates/charts, mobile admin layout, history 50-row page plus 8 older rows, search/category/sentiment filters, and CSV export |
+See [`TESTING_REPORT.md`](TESTING_REPORT.md) for command details, outputs and browser artifacts. Current active results:
 
-### Runner shutdown root cause and fix
+- Backend: **30 passed**, exit 0.
+- Frontend: **10 passed**, exit 0.
+- TypeScript: passed, exit 0.
+- ESLint: passed, exit 0; 7 existing Fast Refresh warnings.
+- Production build: passed, exit 0, written to an ignored audit folder.
+- Playwright Chromium: **4 passed**, exit 0 (40.8 seconds after the loopback Vite host fix), with 13 screenshots and 4 diagnostics files in `.demo-runtime/e2e-output-20261214-hostfix/`.
+- Python `pip check`: passed, no broken installed requirements.
+- PowerShell launcher smoke: live SVM check, FastAPI `/health`, frontend HTTP 200, restoration of caller environment variables, safe process shutdown and closed test ports; combined command exit 0.
+- `npm audit --json`: attempted but **failed with exit 1** before advisory data because DNS could not resolve `registry.npmjs.org`.
+- `pip-audit`: not installed; no fresh Python CVE scan ran. A prior `uvx` attempt was unavailable offline.
 
-Playwright's `webServer` plugin starts commands through a Windows shell. During teardown, it invokes `taskkill /T /F` for the shell process and waits for the shell's `close` event. Debug output consistently stopped at `Terminating the WebServer`; the tests and browser fixtures had completed, but the managed shell cleanup did not finish in this environment. The hang was in server-process teardown, not an unfinished browser assertion.
+The prior documented npm counts (10 and 19) are snapshots from different lock states and are not current totals. A historical Python scanner output reported 268 package-advisory records without complete severity enrichment. These are not comparable current audit results. Known package advisories and compatibility notes are bounded in [`ACADEMIC_RELEASE_AUDIT_2026-12-14.md`](ACADEMIC_RELEASE_AUDIT_2026-12-14.md); no claim of zero vulnerabilities is made.
 
-The `test:e2e` script now runs `scripts/run-e2e.mjs`. It starts the virtualenv Python process and Vite's Node CLI directly, waits for both health URLs, launches Playwright, and in a `finally` block sends termination signals to the exact child processes and awaits their exit. This avoids Playwright's Windows shell-tree teardown path. The final command completed with **exit code 0**; the harness reported both Vite and FastAPI stopped. No listeners remained on ports 8011 or 8081.
+## ML and dataset interpretation
 
-The HTML report is saved at `frontend/playwright-report/index.html`; screenshots, per-test diagnostics, and Playwright's `.last-run.json` are saved under `frontend/test-results/`. `.last-run.json` reports `status: passed` and an empty `failedTests` list.
+The training corpus is Salminen et al. Product-review labels remain **CG = Computer Generated (0)** and **OR = Original Review (1)**. They are corpus categories, not universal truth/fraud labels. The UI's `Suspicious` state is a validation-derived uncertainty/abstention output, not a third ground-truth class. Sentiment is computed independently from authenticity.
 
-The captured browser diagnostics contain **no uncaught page exceptions** and no failed ReviewRisk API calls during tested flows. They record expected 401/422 responses, route-navigation `ERR_ABORTED` requests, and DNS failures for Google Fonts and Unsplash demo product images in this network-restricted environment. These external-resource failures affect typography/product imagery here; the app itself and synthetic API flows rendered. Detailed per-scenario diagnostics are saved alongside screenshots in `frontend/test-results/`.
+Saved held-out results on the same 6,062-row Salminen test split:
 
-The mobile screenshots exposed a confirmed admin layout defect: a fixed 256px sidebar left the dashboard clipped at 390px. The admin layout now stacks the sidebar above the content on small screens, and the dashboard action header stacks below the title. The rerun screenshot showed the full-width layout and test assertions checked the content width. Browser screenshot capture was changed to viewport-sized captures to avoid oversized full-page images.
+| Model | Accuracy | Macro-F1 |
+| --- | ---: | ---: |
+| TF-IDF + Logistic Regression | 0.9302 | 0.9302 |
+| TF-IDF + calibrated Linear SVM (serving default) | 0.9452 | 0.9452 |
+| Hashed text/linguistic features + Random Forest | 0.8451 | 0.8451 |
+| Restored DistilBERT | 0.5836 | 0.5027 |
 
-Evidence files (generated, local, ignored test artifacts):
+The saved split has no normalized-text or duplicate-group overlap across train, validation and test. Vectorizer/model fitting uses training rows; selection/calibration use validation rows; the test split is reporting-only. No model, split, or result was changed in this release work. DistilBERT's confusion matrix is strongly skewed toward predicting CG for true OR reviews; its result is not a reliable serving alternative. VADER's 0.7593 accuracy and 0.4206 macro-F1 are measured against rating-derived weak labels, and **Neutral F1 is only 0.0649**. Ott hotel truthful/deceptive evaluation remains pending and separate.
 
-- Landing/mobile/demo shop: `frontend/test-results/reviewrisk-landing-public--020c8-esponsive-mobile-navigation/`
-- Authenticity outputs: `frontend/test-results/reviewrisk-individual-revi-8f632--and-three-sentiment-labels/`
-- CSV results and validation: `frontend/test-results/reviewrisk-CSV-batch-uploa-5148d-nload-and-validation-errors/`
-- Dashboard, mobile view, history, and exports: `frontend/test-results/reviewrisk-admin-authentic-62840-lters-pagination-and-export/`
+## Security and stability limitations
 
-## Automated release checks
+- The admin design supports one configured account. Passwords are PBKDF2-SHA256 hashed; five failed attempts per client address per 60 seconds return 429 with `Retry-After`; bearer tokens expire after eight hours; logout revokes the active token. Rate-limit and revocation state are in memory and do not synchronize across workers or restarts. Tokens are kept in browser `sessionStorage`. This is not production authentication.
+- The package audit is incomplete because the registry and Python scanner were unavailable. No blind or major dependency upgrades were applied. The unused Zod, Django, and sqlparse declarations were removed; the local `node_modules` still has an extraneous Zod copy until a clean `npm ci`.
+- The existing `.venv` version set differs from some exact Python requirement pins. `pip check` only verifies installed dependency consistency; it does not prove the pinned clean-install path.
+- The SVM and transformer artifacts are local and were preserved. Another-laptop Git LFS retrieval was not tested. Follow README instructions and verify artifact sizes/hashes before demo use.
+- The demo-shop's remote product imagery can be unavailable offline; it is separate from analysis functionality.
 
-| Check | Command | Result |
-| --- | --- | --- |
-| Backend suite | `.\.venv\Scripts\python.exe -m pytest -q --import-mode=importlib` from project root | **52 passed** in 156.54s (backend suite ran alongside frontend checks). `--import-mode=importlib` avoids collection-name collisions with preserved backup test files. |
-| Python dependency consistency | `.\.venv\Scripts\python.exe -m pip check` from project root | **No broken requirements found.** |
-| Frontend component tests | `npm test` from `frontend` | **9 passed**, 4 files. |
-| TypeScript | `npx tsc --noEmit` from `frontend` | Passed. |
-| ESLint | `npm run lint` from `frontend` | Passed with 0 errors and 7 existing Fast Refresh warnings in UI components. |
-| Production build | `npm run build` from `frontend` | Passed; Vite built production assets. |
-| Browser E2E | `$env:PLAYWRIGHT_BROWSERS_PATH='C:\Users\Surya\AppData\Local\ms-playwright'; npm run test:e2e` from `frontend` | **4 passed (47.1s), exit code 0**; HTML report and screenshots saved. |
+## Readiness and release actions
 
-The final backend/frontend check commands passed after the responsive admin layout changes. No serving model, dataset, split, or repository `reviews.db` was changed. E2E review records were synthetic and used a temporary test database.
+**BE CSE submission:** suitable for a supervised demonstration and academic review if the report/viva clearly states the corpus-bound label meaning, weak DistilBERT and Neutral results, pending Ott evaluation, and prototype admin security. Run the Windows setup steps from [`README.md`](../README.md) and, if possible, verify them from a clean Python 3.12 environment on a second laptop before final hand-in.
 
-## Models, datasets, and academic interpretation
+**Production/public deployment:** not ready. Resolve current dependency audit findings with a network-enabled scan, migrate to shared authentication/rate-limit/revocation storage, and complete privacy/retention and deployment security review before exposure.
 
-The main dataset remains the Salminen et al. product review corpus from [OSF](https://osf.io/tyue9/), documented with its source and CC BY 4.0 metadata in [`dataset_details.md`](dataset_details.md). Labels are **CG = Computer Generated (class 0)** and **OR = Original Review (class 1)**. These corpus classes are not universal proof of fraud or authenticity. The deterministic duplicate-aware split remains 28,282 train / 6,061 validation / 6,062 test; no split was modified for this work.
-
-Held-out test metrics recorded by the project are:
-
-| Model | Accuracy | Macro-F1 | Brier (CG) | ECE |
-| --- | ---: | ---: | ---: | ---: |
-| TF-IDF + Logistic Regression | 0.9302 | 0.9302 | 0.0616 | 0.0899 |
-| TF-IDF + calibrated Linear SVM (serving model) | 0.9452 | 0.9452 | 0.0421 | 0.0284 |
-| Random Forest baseline | 0.8451 | 0.8451 | 0.1241 | 0.1193 |
-| Restored DistilBERT | 0.5836 | 0.5027 | 0.2303 | 0.1051 |
-
-These results apply only to this held-out Salminen partition. For the SVM, the validation-calibrated Suspicious interval is P(CG) 0.325475–0.674525; it represents uncertainty, not a third ground-truth class.
-
-VADER sentiment test accuracy is 0.7593 and macro-F1 is 0.4206 against rating-derived weak labels. **Neutral F1 is 0.0649**, so Neutral performance is weak and should not be presented as validated ground truth. The [Ott deceptive opinion spam corpus](https://aclanthology.org/P11-1032/) remains a separate supplementary evaluation; no local Ott dataset or evaluation result is available. Do not combine its truthful/deceptive labels with Salminen CG/OR without a written harmonization protocol.
-
-Full methods, confusion matrices, class metrics, and calibration details are in [`model_evaluation.md`](model_evaluation.md). Metrics above are copied from the recorded project report; they were not regenerated or tuned during browser testing.
-
-## Security and stability notes
-
-- Admin authentication is a single-admin prototype. Passwords are PBKDF2-SHA256 hashed; bearer tokens expire after eight hours. There is no rate limiting, multi-user/role system, persistent revocation, or production identity provider. The browser stores the bearer token in `sessionStorage`; XSS could expose it. Use only temporary credentials for the demo.
-- `.env` is ignored and `.env.example` contains placeholders. No `.env` file was present during prior inspection. This folder has no Git metadata, so tracked-secret status cannot be verified.
-- CSV validation and expected invalid-input messages were exercised in the browser. The application enforces the documented upload limits (10 MB / 5,000 rows). No production security certification was performed.
-- Remote font and demo image URLs require network access. They failed DNS resolution in this environment; screenshots use fallback font rendering and missing demo imagery.
-
-## Remaining issues and readiness
-
-1. Ott external evaluation is pending.
-2. Neutral sentiment remains weak (F1 0.0649).
-3. Admin authentication remains a prototype and is not production-ready.
-4. External Google Fonts/Unsplash requests were unavailable under the current DNS/network restrictions.
-
-**Supervised academic demonstration:** ready using synthetic example reviews, a temporary database, and temporary admin credentials. The core journeys passed in Chromium; the runner exited 0 and produced the report/screenshots. Disclose the ML, external-evaluation, and admin-auth limitations above. Do not describe this as 100% complete or production ready.
-
-## Startup instructions
-
-From the project root, start FastAPI in PowerShell terminal 1 with an isolated demo database and test-only admin credential:
-
-```powershell
-$env:REVIEWRISK_DB_PATH = Join-Path $env:TEMP ("reviewrisk-demo-" + (Get-Date -Format "yyyyMMdd-HHmmss") + ".sqlite")
-$env:REVIEWRISK_CLASSIFIER = "tfidf_linear_svm_calibrated"
-$env:REVIEWRISK_CORS_ORIGINS = "http://localhost:8080,http://127.0.0.1:8080"
-$env:REVIEWRISK_ADMIN_USERNAME = "demo-admin"
-$hash = .\.venv\Scripts\python.exe -m backend.hash_admin_password
-$env:REVIEWRISK_ADMIN_PASSWORD_HASH = $hash.Trim()
-.\.venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
-```
-
-In terminal 2:
-
-```powershell
-cd F:\downloads\fake-review-detection-system-main\fake-review-detection-system-main\frontend
-$env:VITE_API_BASE_URL = "http://127.0.0.1:8000"
-npm run dev -- --host 127.0.0.1 --port 8080
-```
-
-Open `http://localhost:8080`; verify API health at `http://127.0.0.1:8000/health`. For E2E on this machine, from `frontend` run `$env:PLAYWRIGHT_BROWSERS_PATH = "C:\Users\Surya\AppData\Local\ms-playwright"` then `npm run test:e2e -- --reporter=list`. The E2E config uses its own ports (8011/8081) and a temporary SQLite database; it does not use `reviews.db`.
-
+No Git commit, history rewrite, or push was performed. Existing project history, model/data artifacts, split files, `reviews.db`, and pre-existing untracked files were preserved. Pre-change backups for this update are under `backups/pre-academic-release-20261214/`.

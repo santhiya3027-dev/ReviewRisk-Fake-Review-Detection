@@ -4,7 +4,19 @@ This guide describes the local Windows demonstration workflow. Use synthetic exa
 
 ## 1. Requirements and installation
 
-Use Windows PowerShell, Python 3.12, and Node.js/npm. In the project root:
+Use Windows PowerShell, Git for Windows with Git LFS, Python 3.12, and
+Node.js/npm. Install Git LFS before cloning. From PowerShell:
+
+    git lfs install
+    git clone https://github.com/santhiya3027-dev/ReviewRisk-Fake-Review-Detection.git ReviewRisk
+    Set-Location .\ReviewRisk
+    git lfs pull
+    git lfs ls-files
+
+Do not use GitHub's source ZIP for setup: large model/data paths may be
+Git LFS pointer files. If the repository is already cloned, run `git lfs pull`
+from its root. The full DistilBERT weights should be approximately 268 MB.
+Then install the Python and frontend dependencies:
 
     py -3.12 -m venv .venv
     .\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
@@ -31,7 +43,7 @@ The password hash command prompts for the password. Keep the password private an
 
 In terminal 2:
 
-    cd F:\downloads\fake-review-detection-system-main\fake-review-detection-system-main\frontend
+    cd C:\path\to\ReviewRisk\frontend
     $env:VITE_API_BASE_URL = "http://127.0.0.1:8000"
     npm run dev -- --host 127.0.0.1 --port 8080
 
@@ -83,6 +95,14 @@ The Ott hotel deceptive-opinion dataset has not been evaluated. Its truthful/dec
 
 ## 7. Admin and privacy cautions
 
-Admin access uses one environment-configured account. Passwords are verified against a PBKDF2-SHA256 hash, but there is no rate limiting, user/role system, persistent token revocation, or production identity provider. The bearer token is held in browser sessionStorage, where same-origin script injection could expose it. Tokens expire after eight hours or when the backend restarts. Do not expose the demo server publicly, and do not use production credentials or sensitive review content.
+Admin access uses one environment-configured account. Passwords are verified
+against a PBKDF2-SHA256 hash; five failed attempts per client address in 60
+seconds trigger HTTP 429 with `Retry-After`. Tokens expire after eight hours;
+logout revokes the active token. Rate-limit and revocation state are process-
+local, not shared across workers or restarts. The bearer token is held in
+browser `sessionStorage`, where same-origin script injection could expose it.
+There is no user/role system or production identity provider. Do not expose the
+demo server publicly, and do not use production credentials or sensitive review
+content.
 
 See api_documentation.md for API request details and DEMO_CHECKLIST.md for the supervised walkthrough.

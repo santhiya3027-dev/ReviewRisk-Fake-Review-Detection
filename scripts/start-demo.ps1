@@ -84,6 +84,17 @@ $npmVersion = & $NpmCmd --version
 Write-Host "Using $pythonVersion, Node $nodeVersion, npm $npmVersion."
 
 $DemoDbPath = Join-Path $RuntimeRoot ("reviews-demo-{0}.sqlite" -f (Get-Date -Format 'yyyyMMdd-HHmmss'))
+$environmentVariableNames = @(
+    'REVIEWRISK_ADMIN_PASSWORD_HASH','REVIEWRISK_DB_PATH','REVIEWRISK_CLASSIFIER',
+    'REVIEWRISK_CORS_ORIGINS','REVIEWRISK_ADMIN_USERNAME','REVIEWRISK_DATABASE_URL',
+    'VITE_API_BASE_URL','PYTHONPATH'
+)
+$previousEnvironmentValues = [ordered]@{}
+foreach ($name in $environmentVariableNames) {
+    $previousEnvironmentValues[$name] = [System.Environment]::GetEnvironmentVariable($name, 'Process')
+}
+
+try {
 $env:REVIEWRISK_DB_PATH = $DemoDbPath
 $env:REVIEWRISK_CLASSIFIER = 'tfidf_linear_svm_calibrated'
 $env:REVIEWRISK_CORS_ORIGINS = $WebUrl
@@ -142,8 +153,14 @@ try {
         if ($proc -and (Get-Process -Id $proc.Id -ErrorAction SilentlyContinue)) { Stop-Process -Id $proc.Id -ErrorAction SilentlyContinue }
     }
     throw
+}
 } finally {
-    foreach ($name in @('REVIEWRISK_ADMIN_PASSWORD_HASH','REVIEWRISK_DB_PATH','REVIEWRISK_CLASSIFIER','REVIEWRISK_CORS_ORIGINS','REVIEWRISK_ADMIN_USERNAME','REVIEWRISK_DATABASE_URL','VITE_API_BASE_URL','PYTHONPATH')) {
-        Remove-Item "Env:\$name" -ErrorAction SilentlyContinue
+    foreach ($name in $environmentVariableNames) {
+        $previousValue = $previousEnvironmentValues[$name]
+        if ($null -eq $previousValue) {
+            Remove-Item "Env:\$name" -ErrorAction SilentlyContinue
+        } else {
+            Set-Item "Env:\$name" -Value $previousValue
+        }
     }
 }

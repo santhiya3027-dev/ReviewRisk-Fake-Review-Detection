@@ -1,5 +1,7 @@
 # ReviewRisk – Official Abstract Alignment Audit
 
+> **Historical snapshot (12 December 2026):** The counts and environment findings below reflect that audit. For current tests, dependency audit availability, and release readiness, use [TESTING_REPORT.md](TESTING_REPORT.md), [FINAL_ACCEPTANCE_REPORT.md](FINAL_ACCEPTANCE_REPORT.md), and [ACADEMIC_RELEASE_AUDIT_2026-12-14.md](ACADEMIC_RELEASE_AUDIT_2026-12-14.md).
+
 **Audit date:** 12 December 2026<br>
 **Project:** ReviewRisk – AI-Powered Fake Review Detection and Sentiment Analysis System<br>
 **Institution:** Annamalai University, Faculty of Engineering and Technology, Department of Computer Science and Engineering<br>

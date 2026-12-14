@@ -4,6 +4,8 @@
 **Project:** ReviewRisk – AI-Powered Fake Review Detection and Sentiment Analysis System<br>
 **Verdict: PRESENTATION READY WITH DISCLOSED LIMITATIONS**
 
+> **Current status update (14 December 2026):** The detailed browser screenshots and timing below describe the 12 December snapshot. Current results are in [TESTING_REPORT.md](TESTING_REPORT.md) and [ACADEMIC_RELEASE_AUDIT_2026-12-14.md](ACADEMIC_RELEASE_AUDIT_2026-12-14.md): backend 30 passed, frontend 10 passed, TypeScript passed, ESLint passed with 7 warnings, build passed, and 4 Chromium E2E passed with exit 0. The current npm audit failed before returning advisory data because registry DNS was unavailable; pip-audit was unavailable. Advisory totals below are historical snapshots, not current totals.
+
 This verdict applies to a supervised, localhost demonstration using the checked-in application and saved artifacts. It does not mean production-ready or externally validated.
 
 ## Summary
@@ -72,7 +74,7 @@ The authored three-row CSV at [`data/demo/presentation_reviews.csv`](../data/dem
 ## Security and remaining limitations
 
 - The admin system is for supervised demonstration only: one configured account, PBKDF2-SHA256 password hashing, five failed attempts per client address per 60-second window, eight-hour in-memory bearer tokens, logout revocation, and browser `sessionStorage`. Rate-limit and revocation state are process-local; use one backend worker. No public exposure or production credentials.
-- The latest recorded `npm audit --audit-level=high` result in the completion report was **10 findings (2 critical, 3 high, 5 moderate)**. The recorded Python manifest scan reported **268 advisory records across 12 packages**; the scanner output did not provide severity enrichment for all records. `pip check` only verifies dependency consistency and is not a security audit. No dependency upgrade was made for this presentation task. Details are in [`docs/FINAL_100_PERCENT_COMPLETION_REPORT.md`](FINAL_100_PERCENT_COMPLETION_REPORT.md).
+- The previous completion report's 10 npm findings and the historical Python scan's 268 advisory records across 12 packages are dated snapshots, not current results. The 14 December `npm audit --json` attempt failed before returning advisory data because registry.npmjs.org did not resolve; `pip-audit` was unavailable. `pip check` only verifies dependency consistency. The current audit lists known package issues and explicitly records that the complete scan remains unresolved.
 - Ott cross-dataset evaluation is pending. Model generalization beyond the Salminen held-out split is not established.
 - Neutral sentiment performance is weak; do not present neutral output as reliable ground truth.
 - The demo shop route loads, but its product photos may show as missing when Unsplash cannot be reached.
@@ -84,7 +86,7 @@ The authored three-row CSV at [`data/demo/presentation_reviews.csv`](../data/dem
 1. Open **Windows PowerShell 5.1** and run:
 
    ```powershell
-   Set-Location 'F:\downloads\fake-review-detection-system-main\fake-review-detection-system-main'
+   Set-Location 'C:\path\to\ReviewRisk' # replace with your actual checkout folder
    .\scripts\start-demo.ps1
    ```
 

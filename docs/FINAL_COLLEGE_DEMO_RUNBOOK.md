@@ -16,7 +16,7 @@ For a supervised Windows localhost demonstration of the existing ReviewRisk proj
 Open PowerShell and enter the project root:
 
 ```powershell
-Set-Location 'F:\downloads\fake-review-detection-system-main\fake-review-detection-system-main'
+Set-Location 'C:\path\to\ReviewRisk' # replace with your actual checkout folder
 ```
 
 If the virtual environment does not exist, create it once and install the checked-in pins:
