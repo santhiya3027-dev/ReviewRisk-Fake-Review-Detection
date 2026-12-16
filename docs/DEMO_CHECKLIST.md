@@ -5,6 +5,7 @@ Use only synthetic reviews and a temporary SQLite database. Allow about 10–15 
 ## Before the panel
 
 - [ ] Confirm Python 3.12, Node.js/npm, local model files, and frontend dependencies are available.
+- [ ] If this is a fresh clone, run `git lfs fsck --objects` and confirm the SVM/vectorizer are full files, not Git LFS pointers.
 - [ ] Start the application using the PowerShell steps in README.md or user_manual.md. Set REVIEWRISK_DB_PATH to a new file under $env:TEMP.
 - [ ] Configure REVIEWRISK_CLASSIFIER=tfidf_linear_svm_calibrated.
 - [ ] Configure a temporary admin username and create a password hash using backend.hash_admin_password. Do not paste the plaintext password into source files.
@@ -32,6 +33,7 @@ Synthetic inputs verified with the serving SVM:
 
 These examples demonstrate application behavior only; they are not accuracy evidence or universal definitions of fraud/authenticity.
 
+- [ ] Submit the three examples and show Likely Genuine, Suspicious, and Likely Fake outputs. Explain that Suspicious is uncertainty-based, not a third training label.
 - [ ] Submit the empty form and show its validation message.
 - [ ] Demonstrate Positive with “Excellent, wonderful product! I love it.”
 - [ ] Demonstrate Negative with “Terrible, awful product. I hate it.”
@@ -61,14 +63,15 @@ Create a small UTF-8 file named demo_reviews.csv:
 - [ ] Open Review Logs, search for battery, filter by category and sentiment, and clear filters.
 - [ ] If more than 50 rows exist, use Load older analyses to demonstrate pagination.
 - [ ] Export the history CSV and confirm the file downloads.
-- [ ] At mobile width, show the admin sidebar above the page content.
+- [ ] At mobile width, show the dashboard with its drawer closed and the main content/chart fitting the viewport.
+- [ ] At mobile width, open and close the admin drawer; show its overlay and confirm navigation closes it without horizontal overflow.
 
 ### E. Close and preserve
 
 - [ ] Explain that Salminen CG means Computer Generated and OR means Original Review; neither proves fraud nor truth.
 - [ ] State that Ott external evaluation is still pending and its labels have not been merged with Salminen.
 - [ ] State that admin security is a demonstration prototype, not production authentication.
-- [ ] Stop both servers with Ctrl+C.
+- [ ] Stop the demo processes with `scripts/stop-demo.ps1` so only launcher-owned servers are stopped.
 - [ ] Keep or securely remove the temporary database according to project policy; do not delete or reset the repository database as part of the demo.
 
 ## Evidence to retain for submission
@@ -77,5 +80,5 @@ Create a small UTF-8 file named demo_reviews.csv:
 - Screenshots of the three authenticity outputs and a sentiment output.
 - Screenshot of batch result and an exported batch CSV.
 - Screenshot of dashboard charts and history filters/pagination.
-- Playwright HTML report at frontend/playwright-report/index.html and per-scenario artifacts in frontend/test-results/.
+- Playwright HTML report for standard runs at `frontend/playwright-report/index.html` and per-scenario artifacts in `frontend/test-results/`. The latest Phase 4 real-Chrome screenshots and diagnostics are in `.demo-runtime/phase4-e2e-94623b917f084cd391901f2f263f90b3/`; see `docs/TESTING_REPORT.md`.
 - Redacted test summary. Do not include passwords, bearer tokens, private review text, or the local .env file.

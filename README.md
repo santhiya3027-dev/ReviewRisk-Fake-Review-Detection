@@ -36,6 +36,8 @@ VADER sentiment accuracy is 0.7593 and macro-F1 is 0.4206 against rating-derived
 
 Use Python 3.12 and Node.js/npm. From the project root:
 
+For a new Windows laptop, see the [second-laptop setup guide](docs/SECOND_LAPTOP_SETUP_GUIDE.md) and [Phase 5 portability audit](docs/PHASE5_PORTABILITY_AUDIT.md). Do not copy `.env.example` unchanged to `.env` for a demo: its database path points at `reviews.db`. The supported demo launcher sets a separate `.demo-runtime` database before backend initialization.
+
 ### Get the complete repository on a new laptop
 
 Install [Git for Windows](https://gitforwindows.org/) and [Git LFS](https://git-lfs.com/) before cloning. The dataset, saved classical models/vectorizer, and DistilBERT weights are tracked with Git LFS. A normal Git clone without fetching LFS content can leave small pointer files where model/data files are expected. Do not use GitHub's source ZIP as the submission copy.
@@ -99,9 +101,9 @@ npm run build
 npm run test:e2e
 ```
 
-The Playwright runner starts isolated FastAPI and Vite processes, uses a temporary SQLite database, and stops its child processes on completion. The HTML report is written to `frontend/playwright-report/`; screenshots and diagnostics are in `frontend/test-results/`.
+The Playwright runner starts isolated FastAPI and Vite processes, uses a temporary SQLite database and generated admin credentials, then stops its child processes. The standard HTML report is written to `frontend/playwright-report/`; screenshots and diagnostics are in `frontend/test-results/`. The latest Phase 4 run used an isolated temporary config to disable video because ffmpeg is not installed; it saved screenshots and diagnostics under `.demo-runtime/phase4-e2e-94623b917f084cd391901f2f263f90b3/` without replacing the earlier HTML reports.
 
-**Current release check (14 December 2026):** 30 backend tests, 10 frontend tests, TypeScript pass, ESLint pass with 7 warnings, production build pass, and 4 Chromium E2E scenarios pass with exit code 0. The latest npm audit attempt could not reach the registry; pip-audit was unavailable, so prior vulnerability totals are historical rather than current audit results. A clean Python 3.12 install from the pinned requirements has not been verified on a second computer. See the [testing report](docs/TESTING_REPORT.md) and [academic-release audit](docs/ACADEMIC_RELEASE_AUDIT_2026-12-14.md) for commands, evidence, and remaining limits.
+**Latest working-tree regression (16 December 2026):** 30 backend tests and 10 frontend tests passed; TypeScript, ESLint (0 errors, 7 warnings), production build, `pip check`, and local Git LFS integrity checks passed. The latest Playwright attempt exited 1 before browser scenarios could run because the configured Chromium headless-shell executable is unavailable (one launch failure; three scenarios did not run). The earlier Phase 4 real-Chrome run passed 4/4 with exit code 0, before the later landing and tablet-navigation refinements. The mobile drawer/chart and image fallbacks are documented from that earlier run. npm and Python security audits were not completed in this release pass. A clean Python 3.12 install from the pinned requirements has not been verified on a second computer. See the [testing report](docs/TESTING_REPORT.md) and [academic-release audit](docs/ACADEMIC_RELEASE_AUDIT_2026-12-14.md) for evidence and remaining limits.
 
 ## Reproducing ML experiments
 
@@ -115,13 +117,15 @@ The checked-in reports and model artifacts are the submission results. **Do not 
 - No Ott external evaluation has been completed. Its hotel truthful/deceptive labels must not be merged into Salminen CG/OR without a documented harmonization protocol.
 - Admin authentication is a single-admin supervised-demo prototype: PBKDF2-SHA256 password hashes, five failed attempts per client address per 60-second window, eight-hour process-local bearer tokens, server-side logout revocation, and browser `sessionStorage`. Rate limits and revocations are not shared across multiple workers; there is no role system or production identity provider. Do not use production credentials or expose the service publicly.
 - Vite 5.4.21 has a known critical dev-server advisory. The development server now defaults to loopback; keep it local and do not override the host to a network interface until a patched compatible release is installed and tested. The complete dependency audit is blocked by registry/network access, as described above.
-- Runtime Google Fonts requests were removed in favor of system font fallbacks. Demo shop photos still use remote Unsplash URLs and may be unavailable offline; they are not needed for review analysis.
+- Runtime Google Fonts requests were removed in favor of system font fallbacks. Demo shop photos still request remote Unsplash images; Phase 4 observed DNS failures for all six, and the page rendered its local icon/text fallback in every product card. This can add browser-console resource errors when offline, but does not block the shop or review analysis.
 
 ## Documentation
 
 - [Final acceptance report](docs/FINAL_ACCEPTANCE_REPORT.md)
 - [Final college presentation readiness report](docs/FINAL_COLLEGE_PRESENTATION_READINESS_REPORT.md)
 - [Final college demo runbook](docs/FINAL_COLLEGE_DEMO_RUNBOOK.md)
+- [Second-laptop Windows setup guide](docs/SECOND_LAPTOP_SETUP_GUIDE.md)
+- [Phase 5 portability and release audit](docs/PHASE5_PORTABILITY_AUDIT.md)
 - [Complete automated and browser test report](docs/TESTING_REPORT.md)
 - [Windows user manual](docs/user_manual.md)
 - [Project demonstration checklist](docs/DEMO_CHECKLIST.md)

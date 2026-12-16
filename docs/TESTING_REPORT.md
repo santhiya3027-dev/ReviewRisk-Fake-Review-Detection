@@ -1,9 +1,45 @@
 # ReviewRisk Final Testing Report
 
-**Verification date:** 14 December 2026
+**Latest verification date:** 16 December 2026
 **Scope:** current working tree; no training, split regeneration, source dataset edits, serving-model replacement, or changes to `reviews.db`.
 
-## Release checks run in this audit
+## Latest working-tree regression (16 December 2026; after UI refinements)
+
+| Area | Command and working directory | Result |
+| --- | --- | --- |
+| Backend tests | `.\.venv\Scripts\python.exe -m pytest tests --import-mode=importlib` from project root | **30 passed, exit 0**, 134.54 s. |
+| Frontend tests | `npm test` from `frontend` | **10 passed** across 4 files, exit 0. React Router emitted its existing future-flag warnings. |
+| TypeScript | `npx tsc --noEmit` from `frontend` | **Passed, exit 0.** |
+| ESLint | `npm run lint` from `frontend`, rerun serially after the build completed | **Passed, exit 0:** 0 errors and 7 existing `react-refresh/only-export-components` warnings. A concurrent lint/build attempt first hit a transient missing Vite timestamp module; the serial rerun passed. |
+| Production build | `npm run build -- --outDir ..\.demo-runtime\release-validation-build-20261216` from `frontend` | **Passed, exit 0.** The existing `frontend/dist` was not replaced. |
+| Python dependency consistency | `.\.venv\Scripts\python.exe -m pip check` from project root | **No broken requirements found, exit 0.** |
+| Local Git LFS integrity | `git lfs fsck --objects` from project root | **Passed, exit 0** (`Git LFS fsck OK`). This verifies local objects, not remote availability. |
+| Playwright E2E | `npm run test:e2e -- --reporter=list --output ..\.demo-runtime\phase5-ui-e2e-20261216` from `frontend` | **Failed to launch browser, exit 1:** the Playwright `chromium_headless_shell-1208` executable was missing. One scenario failed at browser launch; three did not run. The harness's FastAPI `/health` check passed, and it stopped both owned servers. No browser was installed. The trace is preserved under the specified ignored output folder. |
+
+The earlier Phase 4 Chrome run below passed all four scenarios, but it predates the landing-hero and public-navigation breakpoint refinements. Those four screenshots remain historical evidence; the exact post-refinement 390/768/1366/1440 layouts are not browser-verified in this environment. No npm or Python vulnerability audit was run as part of this regression pass.
+
+## Phase 4 release checks (16 December 2026)
+
+| Area | Command and working directory | Result |
+| --- | --- | --- |
+| Backend tests | `..\.venv\Scripts\python.exe -B -m pytest -p no:cacheprovider tests --import-mode=importlib` from project root, with `REVIEWRISK_DB_PATH` set to a new OS-temporary SQLite file | **30 passed, exit 0**, 62.21 s. The repository database was not used. |
+| Frontend tests | `npm test` from `frontend` | **10 passed** across 4 files, exit 0. React Router emitted its existing future-flag warnings. |
+| TypeScript | `npx tsc --noEmit` from `frontend` | **Passed, exit 0.** |
+| ESLint | `npm run lint` from `frontend` | **Passed, exit 0:** 0 errors and 7 existing `react-refresh/only-export-components` warnings. |
+| Production build | `$outDir = Join-Path $env:TEMP ('reviewrisk-phase4-build-' + [guid]::NewGuid().ToString('N')); npm run build -- --outDir $outDir` from `frontend` | **Passed, exit 0.** The existing `frontend/dist` directory was not replaced. |
+| Playwright Chromium E2E | `npm run test:e2e -- --config <temporary Phase 4 config>` from `frontend`; installed Chrome executable supplied through `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` | **4/4 passed, exit 0** (1.2 min) using Playwright 1.58.2 and Chrome 158.0.8127.108. The short-lived config disabled video only because the configured ffmpeg executable is absent; it used generated credentials, an isolated SQLite DB, and saved manual screenshots/diagnostics. |
+
+After the checks, a read-only SQLite inspection returned `PRAGMA integrity_check = ok` and 0 review rows; `reviews.db` retained SHA-256 `e2ca75301e502a4fe424ab39f7ce82a862e7cb93997f5f04515f0788f51fb9b5`. The source dataset, SVM, vectorizer, and DistilBERT file hashes also matched their recorded values. The tests did not write to the original database, datasets, splits, or model artifacts.
+
+The final E2E artifacts are under ignored `.demo-runtime/phase4-e2e-94623b917f084cd391901f2f263f90b3/`: 14 screenshots and four `browser-diagnostics.json` files. The settled 390 px dashboard screenshot is `reviewrisk-admin-authentic-62840-lters-pagination-and-export/admin-dashboard-mobile.png`; the open drawer screenshot is `admin-dashboard-mobile-drawer-open.png` in the same scenario folder. The test waited for both transitions, checked `aria-expanded`, confirmed the closed sidebar moved fully offscreen and the open drawer showed its overlay and navigation link, then checked that mobile navigation closed the drawer. It also checked document/main overflow and verified the chart remained within the viewport. No mobile CSS defect was confirmed, so no application layout code was changed.
+
+The demo-shop scenario checked all six cards: each showed either a loaded image or the existing local icon/text fallback. This environment could not resolve all six Unsplash hosts (`net::ERR_NAME_NOT_RESOLVED`); the local fallback displayed without a broken-image layout. The diagnostics recorded **0 uncaught page errors** and **0 failed local/API requests**. Expected console responses were one 401 for rejected admin credentials/unauthorized access and two 422 CSV-validation responses. The six remote image errors and one `ERR_ABORTED` Vite module request during navigation were also recorded. They are external-resource/navigation errors, not failed ReviewRisk API requests.
+
+The first E2E attempt with the checked-in configuration stopped before page creation because `retain-on-failure` video capture could not find Playwright's ffmpeg binary. A CLI `--video=off` retry was rejected as an unsupported option and did not launch Chrome. The final temporary config disabled video and completed all scenarios. No browser or npm package was installed or upgraded. The temporary config was removed after the run; prior reports and screenshots were preserved.
+
+This phase reran the functional/test checks only. `pip check`, `npm audit`, and `pip-audit` were not rerun; use the dated dependency-scan limitations below for security status. Browser E2E with synthetic examples verifies integration and rendering, not scientific classifier accuracy.
+
+## Previous release checks run on 14 December 2026 (historical)
 
 | Area | Command and working directory | Result |
 | --- | --- | --- |

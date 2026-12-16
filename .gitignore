@@ -47,6 +47,11 @@ models/results/checkpoint-*/
 frontend/test-results*/
 frontend/playwright-report*/
 frontend/e2e-final-result.json
+# Generated presentation builds and root-level Playwright artifacts
+/.reviewrisk-presentation-build-*/
+/.reviewrisk-presentation-syntax-*/
+/playwright-report-*/
+/test-results-*/
 *.sqlite
 *.sqlite-*
 

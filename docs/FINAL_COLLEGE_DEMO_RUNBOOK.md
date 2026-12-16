@@ -109,6 +109,6 @@ Use alternate ports only if the listener is unrelated. Do not kill unknown proce
 
 - Admin state and throttling are process-local; the launcher enforces a single worker.
 - Authentication is a supervised demo prototype, not production-grade.
-- Google Fonts were removed as a runtime dependency; system font fallbacks are used. Demo shop photos remain remote and may not load offline, but they are not required for analysis workflows.
+- Google Fonts were removed as a runtime dependency; system font fallbacks are used. Demo shop photos request Unsplash; if DNS/network access fails, a local icon/text fallback keeps the product cards usable. Phase 4 verified this fallback for all six cards, but the external requests still appear as browser-console errors and are not required for analysis workflows.
 - Neutral sentiment F1 is 0.0649. Ott external evaluation remains pending.
 - npm and Python advisories remain documented in the final completion report; the presentation launcher is loopback-only and does not expose the API publicly.

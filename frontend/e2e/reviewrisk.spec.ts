@@ -14,6 +14,20 @@ test("landing, public navigation, demo shop, and responsive mobile navigation", 
   await expect(page).toHaveURL(/\/detect$/);
   await page.goto("/demo-shop");
   await expect(page.locator("h1").first()).toBeVisible();
+  const productCards = page.locator("article");
+  await expect(productCards).toHaveCount(6);
+  for (let index = 0; index < await productCards.count(); index += 1) {
+    const productCard = productCards.nth(index);
+    await productCard.scrollIntoViewIfNeeded();
+    await expect.poll(async () => {
+      const loadedImage = await productCard.locator("img").evaluateAll((images) =>
+        images.some((image) => image.complete && image.naturalWidth > 0),
+      );
+      if (loadedImage) return true;
+      return productCard.getByText("Product image unavailable").isVisible().catch(() => false);
+    }).toBe(true);
+  }
+  await page.evaluate(() => window.scrollTo(0, 0));
   await attachScreenshot(page, testInfo, "demo-shop.png");
 
   await page.setViewportSize({ width: 390, height: 844 });
@@ -32,7 +46,7 @@ test("individual review validation, three authenticity states, and three sentime
   await page.goto("/detect");
   const reviewInput = page.getByPlaceholder("Paste a product review here...");
   await page.getByRole("button", { name: "Analyze Review" }).click();
-  await expect(page.getByText("Please enter a review to analyze.")).toBeVisible();
+  await expect(page.getByRole("alert").getByText("Please enter a review to analyze.")).toBeVisible();
 
   const authenticityCases = [
     {
@@ -55,7 +69,7 @@ test("individual review validation, three authenticity states, and three sentime
     await expect(page.getByText(sample.label, { exact: true })).toBeVisible();
     await expect(page.getByText(/Risk score \(CG probability\)/)).toBeVisible();
     await expect(page.getByText(/Model confidence:/)).toBeVisible();
-    await expect(page.getByText(/CG means Computer Generated and OR means Original Review/)).toBeVisible();
+    await expect(page.getByLabel("Corpus class probabilities").getByText(/CG means Computer Generated and OR means Original Review/)).toBeVisible();
     await expect(page.getByText("Linear SVM term contributions", { exact: true })).toBeVisible();
     await expect(page.getByText(/Averaged raw LinearSVC contributions across calibration folds/)).toBeVisible();
     await attachScreenshot(page, testInfo, `authenticity-${index + 1}-${sample.label.toLowerCase().replaceAll(" ", "-")}.png`);
@@ -90,7 +104,10 @@ test("CSV batch upload, row-level export download, and validation errors", async
   await expect(page.getByText(/Batch [a-f0-9]{32}/i)).toBeVisible({ timeout: 90_000 });
   const totalCard = page.locator(".glass-card").filter({ hasText: "Total Reviews" }).first();
   await expect(totalCard.getByText("52", { exact: true })).toBeVisible();
-  await expect(page.getByText(/Independent sentiment/)).toContainText("Neutral: 52");
+  const sentimentSummary = page.locator(".glass-card").filter({
+    has: page.getByRole("heading", { name: "Independent sentiment" }),
+  });
+  await expect(sentimentSummary.locator("div.rounded-lg").filter({ hasText: "Neutral" }).getByText("52", { exact: true })).toBeVisible();
   await attachScreenshot(page, testInfo, "csv-batch-results.png");
 
   const [download] = await Promise.all([
@@ -110,7 +127,7 @@ test("CSV batch upload, row-level export download, and validation errors", async
     mimeType: "text/csv",
     buffer: Buffer.from("review\nA synthetic row without the required text header.\n", "utf8"),
   });
-  await expect(page.getByText("CSV must contain a 'text' or 'text_' column.")).toBeVisible();
+  await expect(page.getByRole("alert").getByText("CSV must contain a 'text' or 'text_' column.")).toBeVisible();
   await attachScreenshot(page, testInfo, "csv-missing-column-error.png");
 
   await input.setInputFiles({
@@ -118,7 +135,7 @@ test("CSV batch upload, row-level export download, and validation errors", async
     mimeType: "text/csv",
     buffer: Buffer.from("text,category\n,Electronics\n", "utf8"),
   });
-  await expect(page.getByText(/Blank review text in CSV row/)).toBeVisible();
+  await expect(page.getByRole("alert").getByText(/Blank review text in CSV row/)).toBeVisible();
 });
 
 test("admin authentication, dashboard charts, history filters, pagination, and export", async ({ page }, testInfo) => {
@@ -130,7 +147,7 @@ test("admin authentication, dashboard charts, history filters, pagination, and e
   await page.getByPlaceholder("Username").fill(e2eCredentials.username);
   await page.getByPlaceholder("Password").fill(`${e2eCredentials.password}-invalid`);
   await page.getByRole("button", { name: "Sign In" }).click();
-  await expect(page.getByText("Admin sign-in failed. Check the credentials and backend configuration.")).toBeVisible();
+  await expect(page.getByRole("alert").getByText("Admin sign-in failed. Check the credentials and backend configuration.")).toBeVisible();
 
   await page.getByPlaceholder("Password").fill(e2eCredentials.password);
   await page.getByRole("button", { name: "Sign In" }).click();
@@ -143,6 +160,33 @@ test("admin authentication, dashboard charts, history filters, pagination, and e
   await attachScreenshot(page, testInfo, "admin-dashboard-charts.png");
 
   await page.setViewportSize({ width: 390, height: 844 });
+  const mobileMenuButton = page.getByRole("button", { name: "Open admin navigation" });
+  await expect(mobileMenuButton).toHaveAttribute("aria-expanded", "false");
+  const adminSidebar = page.getByRole("complementary", { name: "Admin navigation" });
+  await expect.poll(async () => {
+    const bounds = await adminSidebar.boundingBox();
+    return bounds ? bounds.x + bounds.width : Number.POSITIVE_INFINITY;
+  }).toBeLessThanOrEqual(0);
+
+  const drawerOverlay = page.locator('button[aria-label="Close admin navigation"].fixed');
+  await expect(drawerOverlay).toHaveCount(0);
+  await mobileMenuButton.click();
+  await expect(mobileMenuButton).toHaveAttribute("aria-expanded", "true");
+  await expect(drawerOverlay).toHaveCount(1);
+  await expect.poll(async () => (await adminSidebar.boundingBox())?.x ?? Number.NEGATIVE_INFINITY).toBeGreaterThanOrEqual(0);
+  await expect(adminSidebar.getByRole("link", { name: "Review Logs" })).toBeVisible();
+  await attachScreenshot(page, testInfo, "admin-dashboard-mobile-drawer-open.png");
+  await adminSidebar.getByRole("link", { name: "Review Logs" }).click();
+  await expect(page).toHaveURL(/\/admin\/logs$/);
+  await expect(mobileMenuButton).toHaveAttribute("aria-expanded", "false");
+  await expect(drawerOverlay).toHaveCount(0);
+  await expect.poll(async () => {
+    const bounds = await adminSidebar.boundingBox();
+    return bounds ? bounds.x + bounds.width : Number.POSITIVE_INFINITY;
+  }).toBeLessThanOrEqual(0);
+  await page.goto("/admin/dashboard");
+  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+
   const adminMobileLayout = await page.evaluate(() => ({
     viewport: window.innerWidth,
     document: document.documentElement.scrollWidth,
@@ -152,6 +196,10 @@ test("admin authentication, dashboard charts, history filters, pagination, and e
   expect(adminMobileLayout.document, "mobile admin dashboard should not overflow horizontally").toBeLessThanOrEqual(adminMobileLayout.viewport);
   expect(adminMobileLayout.main, "admin content should use the mobile viewport").toBeGreaterThanOrEqual(350);
   expect(adminMobileLayout.mainContent, "admin content should not be clipped horizontally").toBeLessThanOrEqual(adminMobileLayout.main);
+  const mobileChart = await page.locator(".recharts-surface").first().boundingBox();
+  expect(mobileChart, "dashboard chart should remain laid out on mobile").not.toBeNull();
+  expect(mobileChart!.x, "dashboard chart should remain inside the mobile viewport").toBeGreaterThanOrEqual(0);
+  expect(mobileChart!.x + mobileChart!.width, "dashboard chart should not exceed the mobile viewport").toBeLessThanOrEqual(390);
   await attachScreenshot(page, testInfo, "admin-dashboard-mobile.png");
   await page.setViewportSize({ width: 1366, height: 900 });
 

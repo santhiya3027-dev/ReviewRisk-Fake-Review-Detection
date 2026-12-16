@@ -58,6 +58,8 @@ describe("admin dashboard and history", () => {
     expect(screen.getByText("Daily analysis history · last 30 days")).toBeTruthy();
     expect(screen.getByText("Model comparison · held-out Salminen test set")).toBeTruthy();
     expect(screen.getAllByText("0.9500")).toHaveLength(3);
+    expect(screen.getByText("Recent activity")).toBeTruthy();
+    expect(await screen.findByText("A charger review from the current history.")).toBeTruthy();
   });
 
   it("renders history and sends search and date filters to the API", async () => {

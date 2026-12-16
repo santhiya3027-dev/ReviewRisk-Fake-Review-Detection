@@ -1,8 +1,10 @@
 # ReviewRisk Final Acceptance Report
 
-**Assessment date:** 14 December 2026
-**Current estimate:** **85/100** for the supervised-demo and BE CSE academic scope. This is a transparent engineering estimate, not a formal grade.
-**Verdict:** **READY WITH MINOR FIXES** for a supervised localhost demonstration when limitations are disclosed. **Not production-ready.**
+**Assessment date:** 14 December 2026 (historical score snapshot)
+**Estimate at that assessment:** **85/100** for the supervised-demo and BE CSE academic scope. This is a transparent engineering estimate, not a formal grade.
+**Verdict at that assessment:** **READY WITH MINOR FIXES** for a supervised localhost demonstration when limitations are disclosed. **Not production-ready.**
+
+> **Phase 4 update (16 December 2026):** Fresh regression results are recorded in [`TESTING_REPORT.md`](TESTING_REPORT.md): backend 30/30, frontend 10/10, TypeScript and production build passed, ESLint passed with seven existing warnings, and real Chrome E2E passed 4/4 with exit code 0. The mobile drawer and chart were verified after the transition settled; the local demo-shop fallback rendered for all six remote image failures. No new application UI defect was confirmed. This phase did not rescore the category table below, so 85/100 is historical; the current overall completion estimate is stated separately in the Phase 4 completion response. The project remains suitable only for a supervised local demonstration and is not production-ready.
 
 ## Score basis
 
@@ -14,9 +16,9 @@
 | Security | 10/15 | Password hashing, rate limiting, expiry, logout revocation, protected APIs, bounded uploads and safe local launcher are tested. Admin state is process-local/prototype-grade and dependency advisories remain unresolved. |
 | Documentation and portability | 13/15 | Setup, LFS, tests, data/model caveats, audit, manual and backup instructions are aligned. Clean setup on a second Windows laptop and remote LFS restoration are not verified. |
 
-## Current verification
+## Verification recorded on 14 December 2026 (historical)
 
-See [`TESTING_REPORT.md`](TESTING_REPORT.md) for command details, outputs and browser artifacts. Current active results:
+See [`TESTING_REPORT.md`](TESTING_REPORT.md) for command details, outputs and browser artifacts. The following results were recorded on 14 December:
 
 - Backend: **30 passed**, exit 0.
 - Frontend: **10 passed**, exit 0.

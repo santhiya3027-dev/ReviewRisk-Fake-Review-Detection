@@ -68,6 +68,21 @@ it does not train models or access test rows.
 6. The API calculates stylistic observations and stores each result with its
    classifier identity and (for CSV uploads) batch ID.
 
+## Prediction explanations
+
+For the serving calibrated Linear SVM, `ml/baseline_predict.py` calculates
+per-term contributions as the review's TF-IDF value multiplied by the
+underlying binary `LinearSVC` coefficient. Negative signed values point toward
+class 0 (CG); positive values point toward class 1 (OR). Because
+`CalibratedClassifierCV` contains multiple fitted estimators, the UI reports
+the mean per-feature raw-margin contribution across those fold estimators.
+The displayed values are not calibrated probabilities, causal explanations,
+or the full decision score (the per-term list does not include its intercept).
+Short-text, promotional-language, punctuation, and repetition signals remain
+in a separate **Heuristic observations** section. Model-linked contributions
+are available for the calibrated SVM path; other classifier structures may
+not support them.
+
 ## Persistence and privacy
 
 The `review_logs` SQLite table stores input text, corpus class prediction,
@@ -128,7 +143,10 @@ class supports, and confusion matrices are in [`model_evaluation.md`](model_eval
 Future work should complete a separately reported Ott deceptive-opinion
 evaluation with a documented target mapping and collect human-annotated,
 domain-matched sentiment labels (especially neutral examples). Browser-driven
-E2E is implemented and has passed the active four-scenario suite. Sentiment
+E2E is implemented and the 16 December 2026 Phase 4 run passed all four
+scenarios against live FastAPI and Vite using installed Chrome; current test
+details and external-image diagnostics are in [`TESTING_REPORT.md`](TESTING_REPORT.md).
+Sentiment
 thresholds or models should be selected on training/validation data and then
 evaluated once on an untouched test set. Production deployment would need
 shared rate/session storage, multi-user identity management, hardened token

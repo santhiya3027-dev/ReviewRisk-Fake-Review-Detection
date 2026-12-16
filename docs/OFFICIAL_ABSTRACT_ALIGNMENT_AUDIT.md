@@ -16,6 +16,19 @@ The authenticity training target remains binary: Salminen **CG = Computer Genera
 
 The detailed score is below. Existing project files, models, data, database and Git history were not changed. This audit created only this requested report; no application implementation or functionality was modified. Test evidence is from the most recent audit run recorded in `docs/FINAL_100_PERCENT_PROJECT_AUDIT.md` and the current stored artifacts; tests were not rerun in this task.
 
+## Phase 4 verification update (16 December 2026)
+
+The requirement-by-requirement discussion and 89/100 alignment score above are the **12 December historical snapshot**. The following current evidence supersedes its test counts and the snapshot's statement that model-linked SVM explanations were not implemented:
+
+- Fresh regression: backend **30 passed**, frontend **10 passed**, TypeScript passed, ESLint passed with 7 warnings, production build passed, and Playwright **4/4 passed with exit code 0**. The full commands, Chrome details, screenshot location, and diagnostics are in [`TESTING_REPORT.md`](TESTING_REPORT.md).
+- Real browser testing used Chrome 158.0.8127.108 with live FastAPI and Vite, generated credentials, and an isolated SQLite database. The mobile dashboard was captured after the closed drawer transition settled; its sidebar was offscreen, the overlay was absent, the page did not overflow horizontally, and a chart remained within the 390 px viewport.
+- The serving calibrated Linear SVM now returns directional TF-IDF × `LinearSVC` coefficient contributions, averaged per feature over fitted calibration-fold estimators. The result page labels these as raw margins, separate from calibrated probabilities. Heuristic observations remain separate. These contributions are model-linked but do not establish causation.
+- The demo-shop's six external Unsplash requests could not resolve in this environment. All six cards displayed the existing local icon/text fallback; the page layout remained usable. The requests still appear as browser-console/network errors, so offline presentation has a documented cosmetic limitation.
+- The repository does not contain the exact submitted/approved abstract text; it contains this alignment audit and the architecture description. This comparison can verify the implementation against the requirements summarized here, but exact sentence-level approval alignment needs the original abstract document.
+- No npm or Python vulnerability scan was rerun for Phase 4. The dated dependency-audit evidence and its network/tooling limitations remain in the academic-release and testing reports; this phase does not imply zero current advisories.
+
+The final browser run saved 14 screenshots and four diagnostics files under `.demo-runtime/phase4-e2e-94623b917f084cd391901f2f263f90b3/`. The alignment score above is not recalculated by this testing pass. It measures the abstract-specific rubric, while the current overall project progress estimate is reported separately in the Phase 4 completion response.
+
 ## Status definitions
 
 - **IMPLEMENTED AND VERIFIED** — source exists and a relevant automated or browser test exercised it.

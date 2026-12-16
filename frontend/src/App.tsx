@@ -5,6 +5,7 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AnimatePresence } from "framer-motion";
+import { LoaderCircle } from "lucide-react";
 
 import { AdminLayout } from "./components/AdminLayout";
 
@@ -17,13 +18,17 @@ const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
 const AdminLogsPage = lazy(() => import("./pages/AdminLogsPage"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
+function PageLoading() {
+  return <main role="status" className="flex min-h-screen items-center justify-center bg-background px-4 text-sm text-muted-foreground"><div className="flex items-center gap-3"><LoaderCircle className="h-5 w-5 animate-spin text-primary" aria-hidden="true" />Loading ReviewRisk…</div></main>;
+}
+
 const queryClient = new QueryClient();
 
 function AnimatedRoutes() {
   const location = useLocation();
   return (
     <AnimatePresence mode="wait">
-      <Suspense fallback={<div className="min-h-screen bg-background" aria-label="Loading page" />}>
+      <Suspense fallback={<PageLoading />}>
       <Routes location={location} key={location.pathname}>
         <Route path="/" element={<LandingPage />} />
         <Route path="/detect" element={<DetectPage />} />

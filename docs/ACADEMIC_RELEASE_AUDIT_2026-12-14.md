@@ -4,7 +4,11 @@
 **Scope:** Existing checkout, current manifests and lockfiles, saved ML artifacts, dataset/splits, test suites, Git state, and Windows setup.
 **Decision:** **READY WITH MINOR FIXES** for a supervised localhost BE CSE demonstration; **not production-ready**.
 
-This is the current source of truth for release status. Older audit documents retain the figures observed at their own audit times and are snapshots, not current dependency or test summaries. No ML model was trained or replaced, and no dataset, split, or application database was changed. The original `reviews.db` still passes SQLite integrity checking and contains zero review rows.
+This document is the source of truth for the **14 December security and portability review**. The Phase 4 verification dated 16 December is summarized in [`TESTING_REPORT.md`](TESTING_REPORT.md) and supersedes the test results below, but does not refresh the dependency scans. Older audit documents retain the figures observed at their own audit times and are snapshots, not current dependency or test summaries. No ML model was trained or replaced, and no dataset, split, or application database was changed. The original `reviews.db` still passes SQLite integrity checking and contains zero review rows.
+
+## Phase 4 verification addendum (16 December 2026)
+
+The fresh Phase 4 run passed 30 backend tests, 10 frontend tests, TypeScript, production build, and all 4 real Chrome E2E scenarios with exit code 0. ESLint passed with seven existing warnings. E2E used live local FastAPI/Vite, generated credentials, an isolated database, and installed Chrome 158.0.8127.108. The artifacts under `.demo-runtime/phase4-e2e-94623b917f084cd391901f2f263f90b3/` contain 14 screenshots and four diagnostics files. No npm or Python security scanner was run in Phase 4; the package-level details below remain bounded to their stated 14 December evidence and are not a fresh vulnerability count.
 
 ## Current test evidence
 

@@ -2,9 +2,9 @@
 
 **Verification date:** 12 December 2026<br>
 **Project:** ReviewRisk – AI-Powered Fake Review Detection and Sentiment Analysis System<br>
-**Verdict: PRESENTATION READY WITH DISCLOSED LIMITATIONS**
+**Verdict: CONDITIONALLY READY; CURRENT UI BROWSER RECHECK PENDING**
 
-> **Current status update (14 December 2026):** The detailed browser screenshots and timing below describe the 12 December snapshot. Current results are in [TESTING_REPORT.md](TESTING_REPORT.md) and [ACADEMIC_RELEASE_AUDIT_2026-12-14.md](ACADEMIC_RELEASE_AUDIT_2026-12-14.md): backend 30 passed, frontend 10 passed, TypeScript passed, ESLint passed with 7 warnings, build passed, and 4 Chromium E2E passed with exit 0. The current npm audit failed before returning advisory data because registry DNS was unavailable; pip-audit was unavailable. Advisory totals below are historical snapshots, not current totals.
+> **Status update (16 December 2026):** The detailed workflow descriptions and timing below are retained from the 12 December snapshot. Phase 4 verified backend 30 passed, frontend 10 passed, TypeScript and production build passed, ESLint passed with 7 warnings, and 4/4 real Chrome E2E scenarios passed with exit code 0. A later regression after the landing/navbar refinements again passed backend/frontend tests, TypeScript, ESLint, build, `pip check`, and local LFS integrity. Its Playwright attempt exited 1 before browser execution because Chromium headless-shell was unavailable: one scenario failed at launch and three did not run. The saved Phase 4 screenshots therefore remain the prior browser baseline; the refined UI still needs a browser recheck at the target viewports. The six Unsplash failures in Phase 4 rendered local fallbacks. Security audit limitations remain documented in the 14 December and Phase 5 reports. Use for a supervised local demonstration after the browser recheck; the project is not production-ready.
 
 This verdict applies to a supervised, localhost demonstration using the checked-in application and saved artifacts. It does not mean production-ready or externally validated.
 
@@ -13,7 +13,7 @@ This verdict applies to a supervised, localhost demonstration using the checked-
 - The launcher started FastAPI and Vite on alternate loopback ports, received HTTP 200 from the backend health endpoint, and then stopped only its recorded processes. The start-and-stop command completed with exit code 0.
 - Playwright ran the real React frontend against a real FastAPI process in Chromium. All four scenarios passed; the command exited 0 and the runner cleaned up both server processes.
 - The original `reviews.db` SHA-256 remains `E2CA75301E502A4FE424AB39F7CE82A862E7CB93997F5F04515F0788F51FB9B5`. The launcher and E2E tests used temporary SQLite databases. No model, dataset, or split was changed.
-- An interactive desktop Chrome session was not available to this chat. Browser verification was performed with the installed Playwright Chromium browser instead.
+- No visible interactive Chrome session was driven. The final Phase 4 run used headless Playwright with the installed Google Chrome 158.0.8127.108 executable; it did not use Playwright's bundled Chromium.
 
 ## Feature verification
 
@@ -49,6 +49,8 @@ Result: **4 passed, 0 failed, exit code 0, 52.8 seconds**. The JSON summary repo
 
 The diagnostics contain no unhandled page exceptions and no failed ReviewRisk API requests. Expected 401 unauthorized and 422 invalid-CSV responses appear as browser console errors. Several Unsplash product images fail DNS resolution in this environment, and Vite module requests are aborted during route changes. These do not block analysis or the demo shop route, but product photos may be unavailable offline. The Google Fonts runtime request was removed; system fonts are used.
 
+**Phase 4 browser evidence (16 December):** The final run saved 14 screenshots and four diagnostics JSON files under [`../.demo-runtime/phase4-e2e-94623b917f084cd391901f2f263f90b3/`](../.demo-runtime/phase4-e2e-94623b917f084cd391901f2f263f90b3/). It recorded zero uncaught page errors and zero failed local/API requests. The six Unsplash image requests failed with `ERR_NAME_NOT_RESOLVED`; all six cards showed the existing local icon/text fallback. The mobile dashboard screenshots show both the open drawer over its overlay and the settled closed state, with the chart within the viewport and no horizontal overflow. The test run disabled video in a temporary Playwright config because ffmpeg is missing; it did not overwrite earlier HTML reports.
+
 ## Automated checks
 
 | Command | Result |
@@ -77,8 +79,8 @@ The authored three-row CSV at [`data/demo/presentation_reviews.csv`](../data/dem
 - The previous completion report's 10 npm findings and the historical Python scan's 268 advisory records across 12 packages are dated snapshots, not current results. The 14 December `npm audit --json` attempt failed before returning advisory data because registry.npmjs.org did not resolve; `pip-audit` was unavailable. `pip check` only verifies dependency consistency. The current audit lists known package issues and explicitly records that the complete scan remains unresolved.
 - Ott cross-dataset evaluation is pending. Model generalization beyond the Salminen held-out split is not established.
 - Neutral sentiment performance is weak; do not present neutral output as reliable ground truth.
-- The demo shop route loads, but its product photos may show as missing when Unsplash cannot be reached.
-- No desktop Chrome window was driven from this chat because local browser access was unavailable; headless Playwright Chromium E2E did run successfully.
+- The demo shop still requests remote Unsplash photos. When DNS is unavailable the local icon/text fallback displays, while the browser records external-resource errors; this is cosmetic and does not affect analysis.
+- No visible desktop Chrome window was used. Headless Playwright E2E ran against the installed Chrome executable and passed.
 - No GitHub push was performed during this demo-verification task; working-tree edits and untracked files were preserved at that point. A separate local release commit was prepared afterward.
 
 ## Presentation-day PowerShell procedure
@@ -105,7 +107,7 @@ If a requested port is occupied, the launcher identifies its listener and exits 
 
 - `scripts/start-demo.ps1`, `scripts/stop-demo.ps1`: PowerShell demo startup, health checks, temporary DB/admin setup, and safe process cleanup. Listener inspection was changed to avoid a CIM access failure in this environment; cleanup validates recorded process executable and start time.
 - `data/demo/presentation_reviews.csv`: three authored synthetic examples.
-- `frontend/e2e/reviewrisk.spec.ts`: added browser checks for SVM explanations, date filtering, logout revocation, and protected-route redirect while preserving all four scenarios.
+- `frontend/e2e/reviewrisk.spec.ts`: preserved all four browser scenarios and added checks for SVM explanations, date filtering, logout revocation, protected-route redirects, demo-shop image fallbacks, settled mobile drawer open/close/navigation states, chart bounds, and horizontal overflow.
 - `frontend/src/index.css`: removed the remote Google Fonts import so typography falls back locally.
 - `docs/FINAL_COLLEGE_DEMO_RUNBOOK.md`, `README.md`: launcher, current authentication limits, and presentation steps.
 - `.gitattributes`, `.gitignore`: keep the small demo CSV as ordinary text, retain LFS for datasets/models, and ignore demo runtime artifacts.

@@ -1,143 +1,97 @@
-import { useState, useRef } from "react";
+import { useRef, useState } from "react";
+import type { DragEvent, KeyboardEvent } from "react";
+import { FileSpreadsheet, FileText, Loader2, UploadCloud } from "lucide-react";
 import { PublicNavbar } from "@/components/PublicNavbar";
-import { StatCard } from "@/components/StatCard";
-import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/shared/PageHeader";
+import { CsvResults } from "@/features/csv-analysis/CsvResults";
 import { analyzeCsv, getApiErrorMessage, type CsvAnalysisResult } from "@/lib/api";
-import { motion } from "framer-motion";
-import { Upload, Loader2, FileText, AlertTriangle, CheckCircle, BarChart3 } from "lucide-react";
-import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
 import { toast } from "sonner";
-import { exportAnalysisResults } from "@/lib/export";
 
-const chartTooltipStyle = {
-  background: "hsl(225, 14%, 10%)",
-  border: "1px solid hsl(225, 12%, 16%)",
-  borderRadius: "8px",
-  color: "hsl(210, 20%, 92%)",
-};
+const MAX_CSV_BYTES = 10 * 1024 * 1024;
 
 export default function CsvAnalyzerPage() {
   const [result, setResult] = useState<CsvAnalysisResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [fileName, setFileName] = useState("");
+  const [errorMessage, setErrorMessage] = useState("");
+  const [dragActive, setDragActive] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+  const processFile = async (file?: File) => {
     if (!file) return;
     setFileName(file.name);
     setResult(null);
+    setErrorMessage("");
+    if (!file.name.toLocaleLowerCase().endsWith(".csv")) {
+      const message = "Choose a CSV file with a .csv extension.";
+      setErrorMessage(message);
+      toast.error(message);
+      if (fileRef.current) fileRef.current.value = "";
+      return;
+    }
+    if (file.size > MAX_CSV_BYTES) {
+      const message = "CSV exceeds the 10 MB limit.";
+      setErrorMessage(message);
+      toast.error(message);
+      if (fileRef.current) fileRef.current.value = "";
+      return;
+    }
+
     setLoading(true);
     try {
-      const res = await analyzeCsv(file);
-      setResult(res);
+      setResult(await analyzeCsv(file));
     } catch (error) {
-      toast.error(getApiErrorMessage(error, "Failed to analyze CSV. Ensure it has a 'text' column."));
+      const message = getApiErrorMessage(error, "Failed to analyze CSV. Ensure it has a 'text' or 'text_' column.");
+      setErrorMessage(message);
+      toast.error(message);
     } finally {
       setLoading(false);
+      if (fileRef.current) fileRef.current.value = "";
     }
   };
 
-  const pieData = result
-    ? [
-        { name: "Computer Generated", value: result.fake_reviews },
-        { name: "Original Review", value: result.genuine_reviews },
-      ]
-    : [];
+  const handleDrop = (event: DragEvent<HTMLLabelElement>) => {
+    event.preventDefault();
+    setDragActive(false);
+    void processFile(event.dataTransfer.files?.[0]);
+  };
 
-  const barData = result
-    ? [
-        { name: "Computer Generated", count: result.fake_reviews },
-        { name: "Original Review", count: result.genuine_reviews },
-      ]
-    : [];
+  const handleKeyDown = (event: KeyboardEvent<HTMLLabelElement>) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      fileRef.current?.click();
+    }
+  };
 
   return (
     <div className="min-h-screen bg-background">
       <PublicNavbar />
-      <div className="container mx-auto px-4 pt-24 pb-16 max-w-4xl">
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-          <h1 className="text-3xl font-bold mb-2">CSV Bulk Analyzer</h1>
-          <p className="text-muted-foreground mb-8">Upload a CSV with a &quot;text&quot; or &quot;text_&quot; column (up to 5,000 reviews and 10 MB).</p>
+      <main className="page-content">
+        <PageHeader eyebrow="Batch review analysis" title="CSV analyzer" description="Upload review text for row-by-row analysis and a downloadable report." />
 
-          <div
-            className="glass-card p-8 text-center cursor-pointer hover:border-primary/30 transition-colors"
-            onClick={() => fileRef.current?.click()}
+        <section aria-label="CSV upload" className="glass-card p-4 sm:p-6">
+          <input ref={fileRef} id="csv-upload" type="file" accept=".csv,text/csv" className="sr-only" onChange={(event) => void processFile(event.target.files?.[0])} />
+          <label
+            htmlFor="csv-upload"
+            tabIndex={0}
+            onKeyDown={handleKeyDown}
+            onDragEnter={(event) => { event.preventDefault(); setDragActive(true); }}
+            onDragOver={(event) => { event.preventDefault(); setDragActive(true); }}
+            onDragLeave={(event) => { event.preventDefault(); if (event.currentTarget === event.target) setDragActive(false); }}
+            onDrop={handleDrop}
+            className={`flex min-h-52 cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed px-5 py-8 text-center transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${dragActive ? "border-primary bg-accent/60" : "border-border bg-secondary/35 hover:border-primary/45 hover:bg-accent/30"}`}
           >
-            <input ref={fileRef} type="file" accept=".csv" className="hidden" onChange={handleUpload} />
-            {loading ? (
-              <div className="flex flex-col items-center gap-3">
-                <Loader2 className="h-10 w-10 text-primary animate-spin" />
-                <p className="text-muted-foreground">Analyzing {fileName}...</p>
-              </div>
-            ) : (
-              <div className="flex flex-col items-center gap-3">
-                <Upload className="h-10 w-10 text-muted-foreground" />
-                <p className="text-muted-foreground">
-                  {fileName ? fileName : "Click to upload CSV file"}
-                </p>
-                <Button variant="outline" className="border-border text-foreground">
-                  <FileText className="mr-2 h-4 w-4" /> Select File
-                </Button>
-              </div>
-            )}
-          </div>
+            {loading ? <Loader2 className="h-9 w-9 animate-spin text-primary" aria-hidden="true" /> : <UploadCloud className="h-9 w-9 text-primary" aria-hidden="true" />}
+            <span className="mt-4 text-base font-semibold">{loading ? `Analyzing ${fileName}...` : fileName || "Drop your CSV here or browse files"}</span>
+            <span className="mt-1 text-sm text-muted-foreground">CSV file · up to 10 MB and 5,000 reviews · text or text_ column</span>
+            {!loading && <span className="mt-4 inline-flex h-9 items-center gap-2 rounded-md border border-input bg-card px-3 text-sm font-medium text-foreground shadow-sm"><FileText className="h-4 w-4" />Select CSV file</span>}
+          </label>
+          {errorMessage && <p role="alert" className="mt-4 rounded-lg border border-destructive/20 bg-destructive/5 px-3.5 py-2.5 text-sm text-destructive">{errorMessage}</p>}
+          {loading && <p role="status" className="mt-3 flex items-center gap-2 text-sm text-muted-foreground"><FileSpreadsheet className="h-4 w-4" />The backend is analyzing the batch. Large files can take a little longer.</p>}
+        </section>
 
-          {result && (
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mt-8 space-y-8">
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <StatCard title="Total Reviews" value={result.total_reviews} icon={BarChart3} />
-                <StatCard title="CG · Computer Generated" value={result.fake_reviews} icon={AlertTriangle} color="destructive" />
-                <StatCard title="OR · Original Review" value={result.genuine_reviews} icon={CheckCircle} color="success" />
-                <StatCard title="CG Class Rate" value={`${result.fake_percentage}%`} icon={AlertTriangle} color="warning" />
-              </div>
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="text-sm text-muted-foreground">Batch {result.batch_id} · CG and OR describe training corpus classes, not proof of fraud or truth.</p>
-                <Button variant="outline" onClick={() => exportAnalysisResults(result.results)}>
-                  <FileText className="mr-2 h-4 w-4" /> Download detailed CSV report
-                </Button>
-              </div>
-              <p className="text-sm text-muted-foreground">
-                Independent sentiment — Positive: {result.sentiment_counts.Positive}; Negative: {result.sentiment_counts.Negative}; Neutral: {result.sentiment_counts.Neutral}.
-              </p>
-
-              <div className="grid md:grid-cols-2 gap-6">
-                <div className="glass-card p-6">
-                  <h3 className="font-semibold mb-4">Distribution</h3>
-                  <div className="h-64">
-                    <ResponsiveContainer>
-                      <PieChart>
-                        <Pie data={pieData} cx="50%" cy="50%" innerRadius={50} outerRadius={80} paddingAngle={4} dataKey="value" strokeWidth={0}>
-                          <Cell fill="hsl(0, 72%, 51%)" />
-                          <Cell fill="hsl(142, 71%, 45%)" />
-                        </Pie>
-                        <Tooltip contentStyle={chartTooltipStyle} />
-                      </PieChart>
-                    </ResponsiveContainer>
-                  </div>
-                </div>
-                <div className="glass-card p-6">
-                  <h3 className="font-semibold mb-4">Comparison</h3>
-                  <div className="h-64">
-                    <ResponsiveContainer>
-                      <BarChart data={barData}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="hsl(225, 12%, 16%)" />
-                        <XAxis dataKey="name" stroke="hsl(215, 12%, 50%)" fontSize={12} />
-                        <YAxis stroke="hsl(215, 12%, 50%)" fontSize={12} />
-                        <Tooltip contentStyle={chartTooltipStyle} />
-                        <Bar dataKey="count" radius={[6, 6, 0, 0]}>
-                          <Cell fill="hsl(0, 72%, 51%)" />
-                          <Cell fill="hsl(142, 71%, 45%)" />
-                        </Bar>
-                      </BarChart>
-                    </ResponsiveContainer>
-                  </div>
-                </div>
-              </div>
-            </motion.div>
-          )}
-        </motion.div>
-      </div>
+        {result && <CsvResults result={result} />}
+      </main>
     </div>
   );
 }

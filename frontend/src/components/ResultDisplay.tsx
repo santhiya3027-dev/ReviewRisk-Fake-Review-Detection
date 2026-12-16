@@ -1,135 +1,150 @@
 import { motion } from "framer-motion";
-import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
-import { ShieldAlert, ShieldCheck } from "lucide-react";
+import { Pie, PieChart, Cell, ResponsiveContainer, Tooltip } from "recharts";
+import { Activity, AlertTriangle, CheckCircle2, Info, MessageSquareText, ShieldCheck } from "lucide-react";
 import type { DetectionResult } from "@/lib/api";
 
-interface Props {
-  result: DetectionResult;
-  
-  
-}
+interface Props { result: DetectionResult; }
+
+const labelStyles = {
+  "Likely Genuine": { tone: "border-success/25 bg-success/10 text-success", icon: CheckCircle2 },
+  Suspicious: { tone: "border-warning/30 bg-warning/10 text-warning", icon: AlertTriangle },
+  "Likely Fake": { tone: "border-destructive/25 bg-destructive/10 text-destructive", icon: ShieldCheck },
+} as const;
 
 export function ResultDisplay({ result }: Props) {
-  const isFake = result.authenticity === "Likely Fake";
-  const isUncertain = result.authenticity === "Suspicious";
-  const data = [
-    { name: "Computer Generated (CG)", value: +(result.fake_probability * 100).toFixed(1) },
-    { name: "Original Review (OR)", value: +(result.genuine_probability * 100).toFixed(1) },
+  const visual = labelStyles[result.authenticity];
+  const StatusIcon = visual.icon;
+  const classData = [
+    { name: "CG · Computer Generated", value: +(result.fake_probability * 100).toFixed(1), fill: "hsl(var(--chart-fake))" },
+    { name: "OR · Original Review", value: +(result.genuine_probability * 100).toFixed(1), fill: "hsl(var(--chart-genuine))" },
   ];
 
   return (
-    <motion.div
-      initial={{ opacity: 0, scale: 0.95 }}
-      animate={{ opacity: 1, scale: 1 }}
-      className="glass-card p-6 mt-6"
+    <motion.section
+      aria-label="Review analysis results"
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.22 }}
+      className="glass-card mt-6 overflow-hidden"
     >
-      <div className="flex flex-col md:flex-row items-center md:items-start gap-6 flex-wrap">
-        {/* Badge */}
-        <div className="flex flex-col items-center gap-3">
-          <div className={`rounded-full p-4 ${isFake ? "bg-destructive/10" : isUncertain ? "bg-yellow-500/10" : "bg-success/10"}`}>
-            {isFake || isUncertain ? (
-              <ShieldAlert className="h-8 w-8 text-destructive" />
-            ) : (
-              <ShieldCheck className="h-8 w-8 text-success" />
-            )}
-          </div>
-          <div className="text-center">
-            <p className={`text-lg font-bold ${isFake ? "text-destructive" : isUncertain ? "text-yellow-500" : "text-success"}`}>
-              {result.authenticity}
-            </p>
-            <p className="text-xs text-muted-foreground mt-1">Corpus class: {result.dataset_label} · {result.dataset_label_meaning}</p>
+      <div className="flex flex-col gap-5 border-b border-border p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+        <div className="flex items-start gap-4">
+          <div className={`rounded-xl border p-3 ${visual.tone}`}><StatusIcon className="h-6 w-6" aria-hidden="true" /></div>
+          <div>
+            <p className="section-label">Authenticity estimate</p>
+            <h2 className="mt-1 text-xl font-semibold tracking-tight" data-testid="authenticity-result">{result.authenticity}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Corpus class: {result.dataset_label} · {result.dataset_label_meaning}</p>
           </div>
         </div>
-
-        {/* Chart */}
-        <div className="w-full max-w-[200px] h-[200px]">
-          <ResponsiveContainer>
-            <PieChart>
-              <Pie
-                data={data}
-                isAnimationActive={true}
-                animationDuration={900}
-                cx="50%"
-                cy="50%"
-                innerRadius={50}
-                outerRadius={70}
-                paddingAngle={4}
-                dataKey="value"
-                strokeWidth={0}
-              >
-                <Cell fill="hsl(0, 72%, 51%)" />
-                <Cell fill="hsl(142, 71%, 45%)" />
-              </Pie>
-              <Tooltip
-                contentStyle={{
-                  background: "hsl(225, 14%, 10%)",
-                  border: "1px solid hsl(225, 12%, 16%)",
-                  borderRadius: "8px",
-                  color: "hsl(210, 20%, 92%)",
-                }}
-              />
-            </PieChart>
-          </ResponsiveContainer>
-        </div>
-
-        {/* Stats */}
-        <div className="flex flex-col gap-3 text-sm">
-          <div className="flex items-center gap-3">
-            <div className="h-3 w-3 rounded-full bg-destructive" />
-            <span className="text-muted-foreground">Computer-generated probability:</span>
-            <span className="font-mono font-semibold">{(result.fake_probability * 100).toFixed(1)}%</span>
-          </div>
-          <div className="flex items-center gap-3">
-            <div className="h-3 w-3 rounded-full bg-success" />
-            <span className="text-muted-foreground">Original-review probability:</span>
-            <span className="font-mono font-semibold">{(result.genuine_probability * 100).toFixed(1)}%</span>
-          </div>
-        </div>
-        {/* Independent risk and model confidence */}
-        <div className="w-full mt-4">
-          <div className="flex justify-between text-xs text-muted-foreground mb-1">
-            <span>Risk score (CG probability)</span>
-            <span className="font-semibold">{result.risk_score}/100</span>
-          </div>
-
-          <div className="w-full h-2 bg-secondary rounded-full overflow-hidden">
-            <div
-              className={`h-full ${
-                result.risk_score > 70
-                  ? "bg-destructive"
-                  : result.risk_score > 40
-                  ? "bg-yellow-500"
-                  : "bg-success"
-            }`}
-            style={{ width: `${result.risk_score}%` }}
-          />
+        <div className="flex flex-wrap items-center gap-2">
+          {result.classifier && <span className="status-badge border-border bg-secondary text-muted-foreground">{result.classifier}</span>}
+          {result.model_version && <span className="status-badge border-border bg-secondary text-muted-foreground">{result.model_version}</span>}
         </div>
       </div>
-      <p className="text-sm text-muted-foreground">Model confidence: <strong>{result.confidence_percentage}%</strong> · Sentiment: <strong>{result.sentiment}</strong> ({result.sentiment_score})</p>
-      {result.classifier && <p className="text-xs text-muted-foreground">Classifier: {result.classifier}</p>}
-      {result.model_version && <p className="text-xs text-muted-foreground">Model version: {result.model_version}</p>}
-      <p className="text-sm text-muted-foreground">{result.duplicate_similarity === 1 ? "Exact normalized text match in analysis history." : "No exact normalized text match in analysis history."} (duplicate check does not decide authenticity)</p>
-      {/* AI Explanation */}
-      <div className="mt-4 text-xs text-muted-foreground w-full">
-        <p className="font-semibold text-foreground mb-2">AI Analysis</p>
 
-        <ul className="list-disc list-inside space-y-1">
-          {(result.heuristic_explanations ?? result.explanations).map((explanation) => <li key={explanation}>{explanation}</li>)}
-        </ul>
-        {(result.heuristic_explanations ?? result.explanations).length > 0 && <p className="mt-2 font-medium">Heuristic observations (rule based, not model feature weights)</p>}
-        {result.model_explanation?.available && <div className="mt-4 rounded-md border border-border p-3">
-          <p className="font-semibold text-foreground">Linear SVM term contributions</p>
-          <p className="mt-1">{result.model_explanation.note}</p>
-          <p className="mt-2 font-medium">Toward CG (Computer Generated)</p>
-          <ul>{result.model_explanation.toward_cg?.map((item) => <li key={`cg-${item.term}`}>{item.term}: {item.raw_margin_contribution.toFixed(4)} raw margin</li>)}</ul>
-          <p className="mt-2 font-medium">Toward OR (Original Review)</p>
-          <ul>{result.model_explanation.toward_or?.map((item) => <li key={`or-${item.term}`}>{item.term}: +{item.raw_margin_contribution.toFixed(4)} raw margin</li>)}</ul>
-          <p className="mt-2">Averaged raw LinearSVC contributions across calibration folds. These are separate from calibrated class probabilities.</p>
-        </div>}
-        <p className="mt-3">{result.interpretation_note}</p>
-        <p className="mt-2">Sentiment is analyzed independently and does not determine review authenticity.</p>
+      <div className="grid gap-6 p-5 sm:p-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
+        <section aria-labelledby="class-probability-heading" className="min-w-0">
+          <div className="mb-2 flex items-center gap-2">
+            <h3 id="class-probability-heading" className="text-sm font-semibold">Corpus class probabilities</h3>
+            <span title="Probabilities estimate the model's class preference; they do not prove intent or truth." className="text-muted-foreground"><Info className="h-3.5 w-3.5" /></span>
+          </div>
+          <div className="grid grid-cols-1 items-center gap-2 sm:grid-cols-[190px_minmax(0,1fr)]">
+            <div className="mx-auto h-44 w-full max-w-[190px]" role="img" aria-label={`Computer Generated probability ${(result.fake_probability * 100).toFixed(1)} percent; Original Review probability ${(result.genuine_probability * 100).toFixed(1)} percent`}>
+              <ResponsiveContainer>
+                <PieChart>
+                  <Pie data={classData} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={54} outerRadius={74} paddingAngle={3} strokeWidth={0} isAnimationActive={false}>
+                    {classData.map((entry) => <Cell key={entry.name} fill={entry.fill} />)}
+                  </Pie>
+                  <Tooltip formatter={(value: number) => `${value.toFixed(1)}%`} />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
+            <div className="space-y-3">
+              <div className="flex items-start justify-between gap-3 rounded-lg bg-secondary/70 px-3.5 py-3">
+                <div className="flex min-w-0 items-start gap-2.5"><span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-destructive" /><span className="text-sm leading-5 text-muted-foreground">Computer Generated (CG)</span></div>
+                <strong className="shrink-0 text-sm tabular-nums">{(result.fake_probability * 100).toFixed(1)}%</strong>
+              </div>
+              <div className="flex items-start justify-between gap-3 rounded-lg bg-secondary/70 px-3.5 py-3">
+                <div className="flex min-w-0 items-start gap-2.5"><span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-success" /><span className="text-sm leading-5 text-muted-foreground">Original Review (OR)</span></div>
+                <strong className="shrink-0 text-sm tabular-nums">{(result.genuine_probability * 100).toFixed(1)}%</strong>
+              </div>
+            </div>
+          </div>
+          <p className="mt-3 rounded-lg border border-border bg-background px-3.5 py-3 text-xs leading-5 text-muted-foreground">CG means Computer Generated and OR means Original Review in the Salminen corpus. These labels do not prove fraud or truth.</p>
+        </section>
+
+        <section aria-label="Risk, confidence and sentiment" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+          <div className="rounded-xl border border-border bg-background p-4">
+            <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground"><Activity className="h-4 w-4 text-primary" />Risk score (CG probability)</div>
+            <div className="mt-3 flex items-end justify-between gap-3">
+              <span className="text-2xl font-semibold tabular-nums">{result.risk_score}<span className="text-sm font-medium text-muted-foreground">/100</span></span>
+              <span className="text-xs text-muted-foreground">P(CG) × 100</span>
+            </div>
+            <div className="mt-3 h-2 overflow-hidden rounded-full bg-secondary" role="meter" aria-label="Risk score" aria-valuemin={0} aria-valuemax={100} aria-valuenow={result.risk_score}>
+              <div className="h-full rounded-full bg-primary transition-[width] duration-300" style={{ width: `${Math.min(100, Math.max(0, result.risk_score))}%` }} />
+            </div>
+          </div>
+          <div className="rounded-xl border border-border bg-background p-4">
+            <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground"><ShieldCheck className="h-4 w-4 text-primary" />Model confidence:</div>
+            <div className="mt-3 text-2xl font-semibold tabular-nums">{result.confidence_percentage}<span className="text-sm font-medium text-muted-foreground">%</span></div>
+            <p className="mt-2 text-xs leading-5 text-muted-foreground">Largest of the CG and OR probabilities. This is separate from risk score.</p>
+          </div>
+          <div className="rounded-xl border border-border bg-background p-4 sm:col-span-2 lg:col-span-1 xl:col-span-2">
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground"><MessageSquareText className="h-4 w-4 text-primary" />Independent sentiment</div>
+                <p className="mt-2 text-lg font-semibold">Sentiment: <span>{result.sentiment}</span></p>
+              </div>
+              <span className="rounded-lg bg-accent px-3 py-2 text-sm font-semibold tabular-nums text-accent-foreground">{result.sentiment_score.toFixed(4)}</span>
+            </div>
+            <p className="mt-2 text-xs leading-5 text-muted-foreground">VADER sentiment does not determine authenticity.</p>
+          </div>
+        </section>
       </div>
+
+      <div className="grid gap-4 border-t border-border bg-secondary/35 p-5 sm:p-6 lg:grid-cols-2">
+        <section aria-labelledby="heuristic-heading" className="min-w-0">
+          <h3 id="heuristic-heading" className="text-sm font-semibold">Heuristic observations</h3>
+          <p className="mt-1 text-xs text-muted-foreground">Rule-based language observations. They are not model feature weights or proof of deception.</p>
+          <ul className="mt-3 space-y-2 text-sm leading-5 text-foreground">
+            {(result.heuristic_explanations ?? result.explanations).map((explanation) => <li key={explanation} className="flex gap-2"><span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-warning" /><span>{explanation}</span></li>)}
+          </ul>
+        </section>
+
+        {result.model_explanation?.available ? (
+          <section aria-labelledby="svm-explanation-heading" className="min-w-0 rounded-xl border border-border bg-card p-4">
+            <h3 id="svm-explanation-heading" className="text-sm font-semibold">Linear SVM term contributions</h3>
+            <p className="mt-1 text-xs leading-5 text-muted-foreground">{result.model_explanation.note}</p>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <div>
+                <h4 className="text-xs font-semibold text-destructive">Toward CG</h4>
+                <ul className="mt-2 space-y-1.5 text-xs text-muted-foreground">
+                  {(result.model_explanation.toward_cg ?? []).map((item) => <li key={`cg-${item.term}`} className="flex justify-between gap-2"><span className="truncate">{item.term}: {item.raw_margin_contribution.toFixed(4)} raw margin</span></li>)}
+                </ul>
+                {(result.model_explanation.toward_cg ?? []).length === 0 && <p className="mt-2 text-xs text-muted-foreground">No active terms contributed in this direction.</p>}
+              </div>
+              <div>
+                <h4 className="text-xs font-semibold text-success">Toward OR</h4>
+                <ul className="mt-2 space-y-1.5 text-xs text-muted-foreground">
+                  {(result.model_explanation.toward_or ?? []).map((item) => <li key={`or-${item.term}`} className="flex justify-between gap-2"><span className="truncate">{item.term}: +{item.raw_margin_contribution.toFixed(4)} raw margin</span></li>)}
+                </ul>
+                {(result.model_explanation.toward_or ?? []).length === 0 && <p className="mt-2 text-xs text-muted-foreground">No active terms contributed in this direction.</p>}
+              </div>
+            </div>
+            <p className="mt-4 border-t border-border pt-3 text-xs leading-5 text-muted-foreground">Averaged raw LinearSVC contributions across calibration folds. These are raw decision margins, separate from calibrated probabilities, and do not establish cause.</p>
+          </section>
+        ) : (
+          <section className="rounded-xl border border-border bg-card p-4">
+            <h3 className="text-sm font-semibold">Model-linked explanation</h3>
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">{result.model_explanation?.reason ?? "Term contributions are available for the calibrated Linear SVM serving model."}</p>
+          </section>
+        )}
+
+        <div className="flex flex-col gap-2 border-t border-border pt-4 text-xs leading-5 text-muted-foreground lg:col-span-2 sm:flex-row sm:items-start sm:justify-between">
+          <p>{result.interpretation_note}</p>
+          <p className="shrink-0">{result.duplicate_similarity === 1 ? "Exact normalized text match in analysis history." : "No exact normalized text match in analysis history."} Duplicate matching does not decide authenticity.</p>
+        </div>
       </div>
-    </motion.div>
+    </motion.section>
   );
 }
